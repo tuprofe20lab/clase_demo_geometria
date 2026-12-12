@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" href="data:,">
+    <title>TuProfe20 Lab · Sólidos Geométricos (Geometría del Espacio — 4.° de Primaria)</title>
+
+    <!-- Tailwind CSS, React 18, ReactDOM, Babel Standalone y Three.js r128 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- KaTeX para fórmulas matemáticas nítidas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+
+        html, body { margin: 0; padding: 0; background: #07021a; max-width: 100%; overflow-x: hidden; }
+        body { font-family: 'Nunito', sans-serif; -webkit-tap-highlight-color: transparent; color: #fff; }
+        button { user-select: none; -webkit-user-select: none; min-height: 44px; min-width: 44px; }
+        html { font-size: clamp(14px, min(calc(5px + 0.83vw), calc(3px + 1.75vh)), 40px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+        /* Fondo neón espacial oscuro */
+        .app-bg {
+            background:
+                radial-gradient(circle at 12% 18%, rgba(255, 30, 142, 0.34), transparent 38%),
+                radial-gradient(circle at 88% 12%, rgba(0, 229, 255, 0.30), transparent 40%),
+                radial-gradient(circle at 70% 92%, rgba(0, 255, 136, 0.16), transparent 42%),
+                linear-gradient(135deg, #07021a 0%, #160742 48%, #2b0644 100%);
+        }
+        .blob { position: absolute; width: 42vmax; height: 42vmax; border-radius: 9999px; filter: blur(90px); opacity: 0.24; animation: blobMove 20s ease-in-out infinite; }
+        @keyframes blobMove { 0%,100% { transform: translate(0,0) scale(1); } 33% { transform: translate(6vw,-4vh) scale(1.1); } 66% { transform: translate(-5vw,5vh) scale(0.92); } }
+
+        .neon-text { background: linear-gradient(90deg, #00e5ff, #ff1e8e, #ffd600); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .neon-text-big { background: linear-gradient(90deg, #00e5ff 0%, #ff1e8e 38%, #ff6b00 70%, #00ff88 100%); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 6s linear infinite; filter: drop-shadow(0 0 18px rgba(255, 30, 142, 0.5)); }
+        @keyframes shine { to { background-position: 200% center; } }
+
+        @keyframes floatUp { 0% { transform: translateY(105vh) rotate(0deg); } 100% { transform: translateY(-110vh) rotate(360deg); } }
+        @keyframes slideInRight { 0% { opacity: 0; transform: translateX(14px); } 100% { opacity: 1; transform: translateX(0); } }
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.6); } 70% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }
+        @keyframes fadeUp { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+        @keyframes robotFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        @keyframes robotThinkTilt { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(6deg) translateY(-3px); } }
+        @keyframes robotJump { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-14px); } }
+        @keyframes robotTalkArmL { 0%, 100% { transform: rotate(45deg); } 50% { transform: rotate(95deg); } }
+        @keyframes robotTalkArmR { 0%, 100% { transform: rotate(-45deg); } 50% { transform: rotate(-95deg); } }
+        @keyframes confettiExplosion { 0% { transform: translate(0,0) scale(1) rotate(0deg); opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(0) rotate(var(--rot)); opacity: 0; } }
+        @keyframes finalGlowNeon { 0%, 100% { box-shadow: 0 0 12px rgba(0,255,136,0.5); } 50% { box-shadow: 0 0 28px rgba(0,229,255,0.9); } }
+        @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+        .animate-floatUp { animation: floatUp linear infinite; }
+        .animate-slideInRight { animation: slideInRight 0.3s ease-out forwards; }
+        .animate-popIn { animation: popIn 0.45s cubic-bezier(.2,.9,.3,1.3) both; }
+        .animate-fadeUp { animation: fadeUp 0.35s ease-out both; }
+        .animate-robotFloat { animation: robotFloat 3s ease-in-out infinite; }
+        .animate-robotThinkTilt { animation: robotThinkTilt 2s ease-in-out infinite; }
+        .animate-robotJump { animation: robotJump 1s cubic-bezier(0.28, 0.84, 0.42, 1) infinite; }
+        .animate-robotTalkArmL { animation: robotTalkArmL 0.6s ease-in-out infinite; }
+        .animate-robotTalkArmR { animation: robotTalkArmR 0.6s ease-in-out infinite 0.1s; }
+        .animate-confettiExplosion { animation: confettiExplosion 1.8s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+        .animate-finalGlowNeon { animation: finalGlowNeon 1.6s ease-in-out infinite; }
+        .animate-shake { animation: shake 0.35s ease-in-out 2; }
+
+        .thin-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+        .thin-scroll::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.55); border-radius: 9999px; }
+        .thin-scroll { scrollbar-width: thin; scrollbar-color: rgba(139,92,246,0.55) transparent; }
+
+        .safe-x { padding-left: max(0.6rem, env(safe-area-inset-left)); padding-right: max(0.6rem, env(safe-area-inset-right)); }
+        .safe-t { padding-top: max(0.4rem, env(safe-area-inset-top)); }
+        .safe-b { padding-bottom: max(0.35rem, env(safe-area-inset-bottom)); }
+        .screen-min { min-height: 100vh; min-height: 100dvh; }
+
+        /* Navegación de 10 ejercicios */
+        .ex-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.32rem; }
+        @media (min-width: 768px) { .ex-nav { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+
+        /* División exacta 50% / 50% en escritorio y horizontal */
+        .split { display: flex; flex-direction: column; }
+        .split-main { width: 100%; }
+        .split-side { width: 100%; border-top: 3px solid #fff; }
+        @media (min-width: 1024px), (orientation: landscape) and (min-width: 640px) {
+            .split { flex-direction: row; }
+            .split-main { flex: 0 0 50%; width: 50%; min-width: 0; }
+            .split-side { flex: 0 0 50%; width: 50%; max-width: 50%; flex-shrink: 0; border-top: 0; border-left: 3px solid #fff; }
+        }
+        @media (min-width: 1024px) and (min-height: 620px) {
+            .lab-shell { height: 100vh; height: 100dvh; }
+            .lab-main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+            .stage { flex: 1 1 0; min-height: 0; }
+            .split { flex: 1 1 0; min-height: 0; }
+            .split-main, .split-side { min-height: 0; }
+            .scroll-y { overflow-y: auto; }
+        }
+        @media (orientation: landscape) and (max-height: 619px) and (min-width: 640px) {
+            .split { height: calc(100vh - 1rem); height: calc(100dvh - 1rem); }
+            .split-main, .split-side { min-height: 0; }
+            .scroll-y { overflow-y: auto; }
+            .hide-short { display: none !important; }
+        }
+
+        /* Contenedor 3D adaptable */
+        .viewer-3d { width: 100%; min-height: 290px; height: clamp(290px, 52vh, 480px); }
+        @media (min-width: 1024px) and (min-height: 620px) { .viewer-3d { flex: 1 1 0; min-height: 230px; height: auto; } }
+        @media (orientation: landscape) and (max-height: 619px) and (min-width: 640px) { .viewer-3d { flex: 1 1 0; min-height: 185px; height: auto; } }
+
+        /* KaTeX ampliado y sin pérdida de opacidad */
+        .katex { font-weight: 800 !important; }
+        .katex-display { margin: 0 !important; padding: 0 !important; }
+        .m-step .katex { font-size: clamp(1.22rem, 1.55vw, 1.65rem) !important; color: #0f172a; }
+        .m-final .katex { font-size: clamp(1.32rem, 1.7vw, 1.85rem) !important; color: #065f46; }
+        .m-head .katex { font-size: 1.12em !important; color: #ffd600; }
+        .m-dark .katex { color: #0f172a; }
+        .m-white .katex { color: #ffffff; }
+        .m-inline .katex { font-size: 1.12em !important; }
+        .m-card .katex { font-size: 1.08rem !important; color: #0f172a; }
+        .tex-wrap { max-width: 100%; overflow-wrap: anywhere; line-height: 2.05; }
+        .tex-wrap .katex { white-space: normal; }
+        @media (max-width: 640px) {
+            .m-step .katex { font-size: 1.18rem !important; }
+            .m-final .katex { font-size: 1.28rem !important; }
+        }
+
+        .reto-input { min-height: 44px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+            .animate-floatUp, .blob, .animate-confettiExplosion { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, memo, useCallback } = React;
+
+        // =========================================================================
+        // 1. ICONOS SVG INLINE
+        // =========================================================================
+        const Icon = ({ paths, className = "", size = 24, fill = "none", strokeWidth = "2.5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} dangerouslySetInnerHTML={{ __html: paths }} />
+        );
+        const VolumeX = (p) => <Icon {...p} paths='<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>' />;
+        const Volume2 = (p) => <Icon {...p} paths='<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>' />;
+        const Rocket = (p) => <Icon {...p} paths='<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>' />;
+        const Home = (p) => <Icon {...p} paths='<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>' />;
+        const ChevronLeft = (p) => <Icon {...p} paths='<polyline points="15 18 9 12 15 6"/>' />;
+        const ChevronRight = (p) => <Icon {...p} paths='<polyline points="9 18 15 12 9 6"/>' />;
+
+        // =========================================================================
+        // 2. AUDIO CONTROLLER · MÚSICA INFANTIL + EFECTOS (INCLUYE SPLASH DE AGUA)
+        // =========================================================================
+        const AudioController = {
+            ctx: null, muted: false, bgmNode: null,
+            init: function() {
+                if (this.ctx) return;
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) this.ctx = new AudioContext();
+            },
+            midiToFreq: (m) => 440 * Math.pow(2, (m - 69) / 12),
+            startBGM: function() {
+                if (!this.ctx) return;
+                if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+                if (this.bgmNode) return;
+
+                const mainGain = this.ctx.createGain();
+                mainGain.gain.value = this.muted ? 0 : 0.045;
+                mainGain.connect(this.ctx.destination);
+
+                // Melodía infantil alegre estilo xilófono / glockenspiel en Do Mayor (~116 BPM)
+                const melody = [
+                    72, 76, 79, 84, 79, 76, 74, null,
+                    71, 74, 79, 83, 79, 74, 72, null,
+                    76, 79, 84, 86, 84, 79, 77, null,
+                    74, 77, 81, 79, 76, 74, 72, null
+                ];
+                const bass = [
+                    48, null, 55, null, 48, null, 55, null,
+                    55, null, 50, null, 55, null, 50, null,
+                    57, null, 52, null, 53, null, 48, null,
+                    53, null, 55, null, 48, null, 48, null
+                ];
+
+                let stepIdx = 0;
+                const playStep = () => {
+                    if (!this.ctx || this.ctx.state !== 'running') return;
+                    const now = this.ctx.currentTime;
+                    const mNote = melody[stepIdx % melody.length];
+                    const bNote = bass[stepIdx % bass.length];
+                    stepIdx++;
+
+                    if (mNote !== null) {
+                        const osc1 = this.ctx.createOscillator();
+                        const osc2 = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        const g2 = this.ctx.createGain();
+                        osc1.type = 'sine';
+                        osc2.type = 'triangle';
+                        const f = this.midiToFreq(mNote);
+                        osc1.frequency.setValueAtTime(f, now);
+                        osc2.frequency.setValueAtTime(f * 2, now);
+
+                        g.gain.setValueAtTime(0.001, now);
+                        g.gain.linearRampToValueAtTime(0.32, now + 0.015);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+                        g2.gain.setValueAtTime(0.001, now);
+                        g2.gain.linearRampToValueAtTime(0.08, now + 0.01);
+                        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                        osc1.connect(g); g.connect(mainGain);
+                        osc2.connect(g2); g2.connect(mainGain);
+                        osc1.start(now); osc1.stop(now + 0.38);
+                        osc2.start(now); osc2.stop(now + 0.18);
+                    }
+                    if (bNote !== null) {
+                        const bOsc = this.ctx.createOscillator();
+                        const bGain = this.ctx.createGain();
+                        bOsc.type = 'triangle';
+                        bOsc.frequency.setValueAtTime(this.midiToFreq(bNote), now);
+                        bGain.gain.setValueAtTime(0.001, now);
+                        bGain.gain.linearRampToValueAtTime(0.16, now + 0.02);
+                        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                        bOsc.connect(bGain); bGain.connect(mainGain);
+                        bOsc.start(now); bOsc.stop(now + 0.26);
+                    }
+                };
+                playStep();
+                const interval = setInterval(playStep, 258);
+                this.bgmNode = { mainGain, interval };
+            },
+            play: function(type) {
+                if (this.muted || !this.ctx) return;
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                const now = this.ctx.currentTime;
+
+                if (type === 'splash') {
+                    // Burbujas suaves ascendentes de agua llenando el cubo
+                    [340, 460, 580, 740, 920].forEach((freq, i) => {
+                        const o = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        o.type = 'sine';
+                        const t = now + i * 0.09;
+                        o.frequency.setValueAtTime(freq, t);
+                        o.frequency.exponentialRampToValueAtTime(freq * 1.45, t + 0.12);
+                        g.gain.setValueAtTime(0.001, t);
+                        g.gain.linearRampToValueAtTime(0.11, t + 0.025);
+                        g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+                        o.connect(g); g.connect(this.ctx.destination);
+                        o.start(t); o.stop(t + 0.17);
+                    });
+                    return;
+                }
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                if (type === 'pop') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(540, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.008, now + 0.1);
+                    osc.start(now); osc.stop(now + 0.1);
+                } else if (type === 'pop-reverse') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(620, now);
+                    osc.frequency.exponentialRampToValueAtTime(300, now + 0.11);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.008, now + 0.12);
+                    osc.start(now); osc.stop(now + 0.12);
+                } else if (type === 'swoosh') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(90, now + 0.16);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.linearRampToValueAtTime(0.008, now + 0.17);
+                    osc.start(now); osc.stop(now + 0.18);
+                } else if (type === 'success') {
+                    osc.disconnect();
+                    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+                    notes.forEach((freq, i) => {
+                        const o = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        o.type = 'triangle'; o.frequency.value = freq;
+                        o.connect(g); g.connect(this.ctx.destination);
+                        const t = now + i * 0.065;
+                        g.gain.setValueAtTime(0, t);
+                        g.gain.linearRampToValueAtTime(0.16, t + 0.03);
+                        g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+                        o.start(t); o.stop(t + 0.35);
+                    });
+                }
+            },
+            toggleMute: function() {
+                this.muted = !this.muted;
+                if (this.bgmNode && this.ctx) {
+                    this.bgmNode.mainGain.gain.setTargetAtTime(this.muted ? 0 : 0.045, this.ctx.currentTime, 0.08);
+                }
+                return this.muted;
+            }
+        };
+        const sfx = (t) => { AudioController.init(); AudioController.play(t); };
+
+        // =========================================================================
+        // 3. KATEX Y ROBOT ASISTENTE
+        // =========================================================================
+        const KT_OPTS = { throwOnError: false, strict: false, trust: true };
+        const Tex = memo(({ tex, className = '', block = false, wrap = true }) => {
+            const ref = useRef(null);
+            useEffect(() => {
+                if (!ref.current || !window.katex) return;
+                try { window.katex.render((block ? '\\displaystyle ' : '') + tex, ref.current, { ...KT_OPTS, displayMode: false }); }
+                catch (e) { ref.current.textContent = tex; }
+            }, [tex, block]);
+            return <span ref={ref} className={`${block ? 'block' : 'inline'} ${wrap && block ? 'tex-wrap' : ''} ${className}`} />;
+        });
+        const Tx = ({ text, hl = 'text-[#ff1e8e]', mathClass = 'm-inline' }) => (
+            <>{String(text).split('$').map((seg, i) => i % 2
+                ? <span key={i} className={mathClass}><Tex tex={seg} /></span>
+                : seg.split('**').map((p, j) => j % 2 ? <strong key={i + '-' + j} className={`font-black ${hl}`}>{p}</strong> : <span key={i + '-' + j}>{p}</span>))}</>
+        );
+
+        const RobotAssistant = ({ step, maxSteps, isHighlighting }) => {
+            const isFinalStep = step >= maxSteps;
+            const isThinking = step === maxSteps - 1 && maxSteps > 1;
+            const getContainerAnim = () => isFinalStep ? 'animate-robotJump' : isThinking ? 'animate-robotThinkTilt' : 'animate-robotFloat';
+            const getArmLAnim = () => isFinalStep ? 'rotate-[150deg] animate-pulse' : (step > 0 || isHighlighting) ? 'animate-robotTalkArmL' : 'rotate-45';
+            const getArmRAnim = () => isFinalStep ? '-rotate-[150deg] animate-pulse' : (step > 0 || isHighlighting) ? 'animate-robotTalkArmR' : '-rotate-45';
+            const getEyes = () => {
+                if (isFinalStep) return <div className="w-full flex justify-between px-1"><div className="w-2.5 h-1.5 bg-[#00ff88] rounded-t-full mt-0.5"></div><div className="w-2.5 h-1.5 bg-[#00ff88] rounded-t-full mt-0.5"></div></div>;
+                if (isHighlighting) return <div className="w-full flex justify-between px-1"><div className="w-2.5 h-2.5 bg-[#ffd600] rounded-full animate-ping"></div><div className="w-2.5 h-2.5 bg-[#ffd600] rounded-full animate-ping"></div></div>;
+                if (step === 0) return <div className="w-full flex justify-between px-1.5"><div className="w-2 h-2 bg-[#00e5ff] rounded-full animate-pulse"></div><div className="w-2 h-2 bg-[#00e5ff] rounded-full animate-pulse"></div></div>;
+                return <div className="w-full flex justify-between px-1"><div className="w-2.5 h-2.5 bg-[#ffd600] rounded-full animate-bounce"></div><div className="w-2.5 h-2.5 bg-[#ffd600] rounded-full animate-bounce"></div></div>;
+            };
+            const getMouth = () => {
+                if (isFinalStep) return <div className="w-4 h-2.5 bg-[#ff1e8e] rounded-b-full mt-1"></div>;
+                if (step === 0 && !isHighlighting) return <div className="w-3 h-1 bg-[#00e5ff] rounded-full mt-1"></div>;
+                return <div className="w-2.5 h-2.5 bg-[#ff1e8e] rounded-full mt-1 animate-ping"></div>;
+            };
+            return (
+                <div className={`relative flex flex-col items-center drop-shadow-xl select-none ${getContainerAnim()}`}>
+                    <div className="relative z-0 flex flex-col items-center translate-y-1">
+                        <div className={`w-2.5 h-2.5 rounded-full shadow-[0_0_10px_currentColor] z-10 transition-colors duration-300 ${isFinalStep ? 'text-[#00ff88] bg-[#00ff88]' : 'text-[#ffd600] bg-[#ffd600] animate-pulse'}`}></div>
+                        <div className="w-1.5 h-3 bg-slate-300"></div>
+                    </div>
+                    <div className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-white to-slate-200 rounded-xl border-[2.5px] border-[#8b5cf6] shadow-xl flex flex-col items-center justify-center p-1">
+                        <div className="w-full h-full bg-slate-900 rounded-lg flex flex-col items-center justify-center p-1 shadow-inner border-[1.5px] border-[#00e5ff]">
+                            {getEyes()}{getMouth()}
+                        </div>
+                    </div>
+                    <div className={`absolute top-1/2 -left-1.5 w-2 h-4 bg-slate-200 border-[2px] border-[#8b5cf6] rounded-full z-0 origin-top ${getArmLAnim()}`}></div>
+                    <div className={`absolute top-1/2 -right-1.5 w-2 h-4 bg-slate-200 border-[2px] border-[#8b5cf6] rounded-full z-0 origin-top ${getArmRAnim()}`}></div>
+                </div>
+            );
+        };
+
+        const RobotSays = ({ text, step = 0, maxSteps = 1, highlight = false, className = '' }) => (
+            <div className={`flex items-end gap-2.5 ${className}`}>
+                <div className="shrink-0 pt-1 pl-0.5"><RobotAssistant step={step} maxSteps={maxSteps} isHighlighting={highlight} /></div>
+                <div key={text} className="relative flex-1 min-w-0 animate-slideInRight bg-white text-slate-900 rounded-2xl rounded-bl-sm px-3 sm:px-3.5 py-2 font-bold text-sm sm:text-base leading-snug border-[3px] border-[#00e5ff] shadow-[0_0_18px_rgba(0,229,255,0.45)] m-dark"><Tx text={text} /></div>
+            </div>
+        );
+
+        // =========================================================================
+        // 4. PIZARRA DIGITAL (Lápiz, Resaltador 2s, Shift y Recta H/V/D)
+        // =========================================================================
+        const PEN_COLORS = [
+            { name: 'Rojo neón', hex: '#ff1744' },
+            { name: 'Cian eléctrico', hex: '#00e5ff' },
+            { name: 'Verde lima', hex: '#00ff88' },
+            { name: 'Amarillo solar', hex: '#ffd600' },
+            { name: 'Magenta neón', hex: '#ff1e8e' },
+            { name: 'Negro', hex: '#0f172a' }
+        ];
+        const useWhiteboard = () => {
+            const canvasRef = useRef(null);
+            const highlightRef = useRef(null);
+            const highlightStrokes = useRef([]);
+            const highlightFrame = useRef(null);
+            const [tool, setTool] = useState('use');
+            const [color, setColor] = useState('#ff1744');
+            const [penWidth, setPenWidth] = useState(6);
+            const [highlightWidth, setHighlightWidth] = useState(26);
+            const [straightMode, setStraightMode] = useState(false);
+            const pts = useRef([]); const snap = useRef(null); const pid = useRef(null); const hist = useRef([]);
+            const shiftLine = useRef(false);
+            const drawing = tool !== 'use';
+
+            const ensureSize = useCallback(() => {
+                const cv = canvasRef.current; if (!cv) return false;
+                const w = Math.floor(cv.clientWidth), h = Math.floor(cv.clientHeight);
+                if (w <= 0 || h <= 0) return false;
+                if (cv.width !== w || cv.height !== h) {
+                    let copy = null;
+                    if (cv.width > 0 && cv.height > 0) {
+                        copy = document.createElement('canvas'); copy.width = cv.width; copy.height = cv.height;
+                        copy.getContext('2d').drawImage(cv, 0, 0);
+                    }
+                    cv.width = w; cv.height = h;
+                    const hl = highlightRef.current;
+                    if (hl) { hl.width = w; hl.height = h; highlightStrokes.current = []; }
+                    if (copy) cv.getContext('2d').drawImage(copy, 0, 0, copy.width, copy.height, 0, 0, w, h);
+                    hist.current = [];
+                }
+                return true;
+            }, []);
+
+            useEffect(() => {
+                const cv = canvasRef.current; if (!cv) return;
+                let raf = null;
+                const fit = () => { if (raf) cancelAnimationFrame(raf); raf = requestAnimationFrame(() => ensureSize()); };
+                const ro = new ResizeObserver(fit); ro.observe(cv); fit();
+                return () => { if (raf) cancelAnimationFrame(raf); ro.disconnect(); };
+            }, [ensureSize]);
+
+            const straightPoints = (raw) => {
+                if (raw.length < 2) return raw;
+                const a = raw[0], b = raw[raw.length - 1];
+                const dx = b.x - a.x, dy = b.y - a.y;
+                const distance = Math.hypot(dx, dy);
+                const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+                return [a, { x: a.x + distance * Math.cos(angle), y: a.y + distance * Math.sin(angle) }];
+            };
+
+            const drawHighlights = () => {
+                const cv = highlightRef.current; if (!cv) return;
+                const ctx = cv.getContext('2d');
+                const now = performance.now();
+                ctx.clearRect(0, 0, cv.width, cv.height);
+                highlightStrokes.current = highlightStrokes.current.filter(s => s.endedAt === null || now - s.endedAt < 2000);
+                highlightStrokes.current.forEach(s => {
+                    const elapsed = s.endedAt === null ? 0 : now - s.endedAt;
+                    const fade = s.endedAt === null ? 1 : Math.min(1, Math.max(0, (2000 - elapsed) / 400));
+                    const p = s.endedAt === null && s.straight ? straightPoints(s.points) : s.points;
+                    if (!p.length) return;
+                    ctx.save();
+                    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                    ctx.globalAlpha = 0.5 * fade;
+                    ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = s.width;
+                    ctx.beginPath();
+                    if (p.length === 1) { ctx.arc(p[0].x, p[0].y, s.width / 2, 0, Math.PI * 2); ctx.fill(); }
+                    else {
+                        ctx.moveTo(p[0].x, p[0].y);
+                        for (let i = 1; i < p.length - 1; i++) ctx.quadraticCurveTo(p[i].x, p[i].y, (p[i].x + p[i + 1].x) / 2, (p[i].y + p[i + 1].y) / 2);
+                        ctx.lineTo(p[p.length - 1].x, p[p.length - 1].y); ctx.stroke();
+                    }
+                    ctx.restore();
+                });
+                highlightFrame.current = highlightStrokes.current.length ? requestAnimationFrame(drawHighlights) : null;
+            };
+            const startHighlightAnimation = () => { if (highlightFrame.current === null) highlightFrame.current = requestAnimationFrame(drawHighlights); };
+            useEffect(() => () => { if (highlightFrame.current !== null) cancelAnimationFrame(highlightFrame.current); }, []);
+
+            const render = () => {
+                if (tool === 'hl') { startHighlightAnimation(); return; }
+                const cv = canvasRef.current; if (!cv || !snap.current) return;
+                const ctx = cv.getContext('2d');
+                const p = (straightMode || shiftLine.current) ? straightPoints(pts.current) : pts.current;
+                ctx.putImageData(snap.current, 0, 0);
+                ctx.save();
+                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                if (tool === 'eraser') {
+                    ctx.globalCompositeOperation = 'destination-out';
+                    ctx.strokeStyle = 'rgba(0,0,0,1)'; ctx.fillStyle = 'rgba(0,0,0,1)'; ctx.lineWidth = 34;
+                } else {
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = penWidth;
+                }
+                ctx.beginPath();
+                if (p.length === 1) { ctx.arc(p[0].x, p[0].y, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); }
+                else {
+                    ctx.moveTo(p[0].x, p[0].y);
+                    for (let i = 1; i < p.length - 1; i++) ctx.quadraticCurveTo(p[i].x, p[i].y, (p[i].x + p[i + 1].x) / 2, (p[i].y + p[i + 1].y) / 2);
+                    ctx.lineTo(p[p.length - 1].x, p[p.length - 1].y); ctx.stroke();
+                }
+                ctx.restore();
+            };
+
+            const pos = (e) => { const r = canvasRef.current.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+            const down = (e) => {
+                if (!drawing || pid.current !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                if (!ensureSize()) return;
+                const cv = canvasRef.current, ctx = cv.getContext('2d');
+                const img = tool === 'hl' ? null : ctx.getImageData(0, 0, cv.width, cv.height);
+                if (img) { hist.current.push(img); if (hist.current.length > 25) hist.current.shift(); }
+                snap.current = img; pts.current = [pos(e)]; pid.current = e.pointerId;
+                shiftLine.current = (tool === 'pen' || tool === 'hl') && (e.shiftKey || straightMode);
+                if (tool === 'hl') {
+                    highlightStrokes.current.push({
+                        points: pts.current,
+                        color: color === '#0f172a' ? '#ffd600' : color,
+                        width: highlightWidth,
+                        straight: shiftLine.current,
+                        endedAt: null
+                    });
+                }
+                cv.setPointerCapture(e.pointerId); render();
+            };
+            const move = (e) => {
+                if (pid.current !== e.pointerId) return;
+                const evs = e.nativeEvent?.getCoalescedEvents?.() || [];
+                (evs.length ? evs : [e]).forEach(s => pts.current.push(pos(s)));
+                shiftLine.current = (tool === 'pen' || tool === 'hl') && (e.shiftKey || straightMode);
+                if (tool === 'hl') {
+                    const active = highlightStrokes.current[highlightStrokes.current.length - 1];
+                    if (active && active.endedAt === null) active.straight = shiftLine.current;
+                }
+                render();
+            };
+            const up = (e) => {
+                if (pid.current === null) return;
+                const cv = canvasRef.current; if (cv && cv.hasPointerCapture(pid.current)) cv.releasePointerCapture(pid.current);
+                if (tool === 'pen') { shiftLine.current = e.shiftKey || straightMode; render(); }
+                if (tool === 'hl') {
+                    const current = highlightStrokes.current[highlightStrokes.current.length - 1];
+                    if (current && current.endedAt === null) {
+                        const isStraight = ((e.type === 'pointercancel' || e.type === 'lostpointercapture') ? shiftLine.current : e.shiftKey) || straightMode;
+                        if (isStraight) current.points = straightPoints(current.points);
+                        current.straight = false;
+                        current.endedAt = performance.now();
+                    }
+                    startHighlightAnimation();
+                }
+                pid.current = null;
+                shiftLine.current = false;
+            };
+
+            useEffect(() => {
+                if (tool !== 'pen' && tool !== 'hl') return;
+                const onShift = (e) => {
+                    if (e.key !== 'Shift' || pid.current === null) return;
+                    shiftLine.current = e.type === 'keydown' || straightMode;
+                    if (tool === 'hl') {
+                        const active = highlightStrokes.current[highlightStrokes.current.length - 1];
+                        if (active && active.endedAt === null) active.straight = shiftLine.current;
+                    }
+                    render();
+                };
+                window.addEventListener('keydown', onShift);
+                window.addEventListener('keyup', onShift);
+                return () => { window.removeEventListener('keydown', onShift); window.removeEventListener('keyup', onShift); };
+            }, [tool, color, penWidth, highlightWidth, straightMode]);
+
+            const clear = () => {
+                sfx('swoosh');
+                if (!ensureSize()) return;
+                const cv = canvasRef.current, ctx = cv.getContext('2d');
+                hist.current.push(ctx.getImageData(0, 0, cv.width, cv.height));
+                ctx.clearRect(0, 0, cv.width, cv.height);
+                highlightStrokes.current = [];
+                if (highlightRef.current) highlightRef.current.getContext('2d').clearRect(0, 0, highlightRef.current.width, highlightRef.current.height);
+            };
+            const undo = () => {
+                const cv = canvasRef.current; if (!cv || !hist.current.length) return;
+                sfx('pop-reverse'); cv.getContext('2d').putImageData(hist.current.pop(), 0, 0);
+            };
+            useEffect(() => {
+                const k = (e) => { if (e.key === 'Escape') setTool('use'); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') undo(); };
+                window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+            }, []);
+            const pick = (t) => { sfx('pop'); setTool(cur => (cur === t && t !== 'use') ? 'use' : t); };
+
+            const tb = (on, extra = '') => `min-h-[44px] px-2.5 sm:px-3 rounded-xl font-black text-xs sm:text-sm border-2 border-b-4 active:border-b-2 transition-all flex items-center gap-1 ${on ? extra : 'bg-white text-slate-800 border-slate-300'}`;
+            const toolbar = (
+                <div className="flex flex-wrap items-center gap-1.5 bg-white/95 p-1 rounded-2xl shadow-md border border-white" role="toolbar" aria-label="Pizarra digital">
+                    <button onClick={() => pick('use')} aria-pressed={tool === 'use'} title="Usar la simulación 3D (Esc)" className={tb(tool === 'use', 'bg-[#0066ff] text-white border-[#0040a0]')}>👆 <span>Usar</span></button>
+                    <button onClick={() => pick('pen')} aria-pressed={tool === 'pen'} title="Lápiz (mantén Shift para recta)" className={tb(tool === 'pen', 'bg-[#8b5cf6] text-white border-[#5b21b6]')}>✏️ <span className="hidden min-[420px]:inline">Lápiz</span></button>
+                    <button onClick={() => pick('hl')} aria-pressed={tool === 'hl'} title="Resaltador temporal (2 s, Shift para recta)" className={tb(tool === 'hl', 'bg-[#ffd600] text-slate-900 border-[#ca8a04]')}>🖍️ <span className="hidden min-[420px]:inline">Resaltador</span></button>
+                    <button onClick={() => pick('eraser')} aria-pressed={tool === 'eraser'} title="Borrador" className={tb(tool === 'eraser', 'bg-[#ff1e8e] text-white border-[#be123c]')}>🧽 <span className="hidden min-[420px]:inline">Borrador</span></button>
+                    <button onClick={undo} title="Deshacer (Ctrl+Z)" aria-label="Deshacer" className={tb(false)}>↩️</button>
+                    <button onClick={clear} title="Limpiar la pizarra" className={tb(false) + ' !text-[#ff1744] !border-rose-300'}>🗑️ <span className="hidden min-[420px]:inline">Limpiar</span></button>
+                    {(tool === 'pen' || tool === 'hl') && (
+                        <>
+                            <button onClick={() => { sfx('pop'); setStraightMode(m => !m); }} aria-pressed={straightMode} title="Alternar trazo libre o recto (también puedes mantener Shift)"
+                                className={tb(straightMode, 'bg-[#00ff88] text-slate-900 border-[#059669]')}>
+                                {straightMode ? '📏 Recta (H/V/D)' : '〰️ Libre'}
+                            </button>
+                            <div className="flex items-center gap-1.5 px-2 py-1 bg-slate-100 rounded-xl border border-slate-300 text-slate-800">
+                                <input type="range" min={tool === 'pen' ? 2 : 10} max={tool === 'pen' ? 24 : 60} step="1"
+                                    value={tool === 'pen' ? penWidth : highlightWidth}
+                                    onChange={e => tool === 'pen' ? setPenWidth(Number(e.target.value)) : setHighlightWidth(Number(e.target.value))}
+                                    className="w-20 sm:w-24 accent-[#8b5cf6]" aria-label="Grosor del trazo" />
+                                <span className="text-xs font-black tabular-nums min-w-[2.2rem] text-center">{tool === 'pen' ? penWidth : highlightWidth}px</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                                {PEN_COLORS.map(c => (
+                                    <button key={c.hex} onClick={() => { sfx('pop'); setColor(c.hex); }} title={c.name} aria-label={'Color ' + c.name}
+                                        className={`!min-w-[36px] !min-h-[36px] w-9 h-9 rounded-full border-[3px] transition-transform ${color === c.hex ? 'border-white outline outline-[3px] outline-slate-900 scale-105' : 'border-black/20'}`} style={{ background: c.hex }} />
+                                ))}
+                            </div>
+                        </>
+                    )}
+                </div>
+            );
+            const canvas = (
+                <>
+                    <canvas ref={highlightRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 59, pointerEvents: 'none' }} />
+                    <canvas ref={canvasRef} aria-hidden="true"
+                        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 60, pointerEvents: drawing ? 'auto' : 'none', touchAction: drawing ? 'none' : 'auto', cursor: drawing ? (tool === 'eraser' ? 'cell' : 'crosshair') : 'default' }}
+                        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} />
+                </>
+            );
+            return { toolbar, canvas, tool, drawing };
+        };
+
+        // =========================================================================
+        // 5. DECORADOS, BOTONES Y CONFETI
+        // =========================================================================
+        const FloatingBackground = memo(() => {
+            const symbols = ['V = a^3', 'A_T = 6a^2', 'A_L = 2\\pi rg', 'D = 2r', 'Ap', '\\pi', 'r', 'g', 'a', '12\\text{ aristas}', '6\\text{ caras}', '8\\text{ vértices}'];
+            const colors = ['#00e5ff', '#ff1e8e', '#00ff88', '#ffd600', '#ff6b00', '#8b5cf6'];
+            const els = Array.from({ length: 20 }).map((_, i) => ({
+                id: i, symbol: symbols[i % symbols.length], color: colors[i % colors.length],
+                left: `${(i * 5 + 2) % 95}%`, dur: `${15 + (i % 6) * 2.5}s`, delay: `-${(i * 1.9) % 22}s`,
+                size: `${1.05 + (i % 4) * 0.35}rem`, op: 0.16 + (i % 3) * 0.04
+            }));
+            return (
+                <div className="fixed inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
+                    <div className="blob" style={{ background: '#ff1e8e', top: '-10%', left: '-8%' }} />
+                    <div className="blob" style={{ background: '#00e5ff', top: '30%', right: '-12%', animationDelay: '-6s' }} />
+                    <div className="blob" style={{ background: '#8b5cf6', bottom: '-15%', left: '25%', animationDelay: '-12s' }} />
+                    {els.map(el => (
+                        <div key={el.id} className="absolute font-black animate-floatUp m-white" style={{ left: el.left, bottom: '-15%', fontSize: el.size, opacity: el.op, color: el.color, textShadow: `0 0 12px ${el.color}`, animationDuration: el.dur, animationDelay: el.delay }}>
+                            <Tex tex={`\\color{${el.color}}{${el.symbol}}`} />
+                        </div>
+                    ))}
+                </div>
+            );
+        });
+
+        const Confetti = memo(() => {
+            const colors = ['#ffd600', '#00e5ff', '#ff1e8e', '#00ff88', '#8b5cf6', '#ff6b00'];
+            const pieces = Array.from({ length: 100 }).map((_, i) => ({
+                id: i, color: colors[i % colors.length], left: `${50 + (Math.random() * 20 - 10)}%`,
+                tx: `${(Math.random() - 0.5) * 1100}px`, ty: `${(Math.random() - 1) * 820}px`, rot: `${Math.random() * 720}deg`, delay: `${Math.random() * 0.2}s`
+            }));
+            return (
+                <div className="fixed inset-0 pointer-events-none z-[200] overflow-hidden" aria-hidden="true">
+                    {pieces.map(p => (
+                        <div key={p.id} className={`absolute w-4 h-4 animate-confettiExplosion ${p.id % 2 ? 'rounded-full' : 'rounded-sm'}`} style={{ backgroundColor: p.color, boxShadow: `0 0 8px ${p.color}`, '--tx': p.tx, '--ty': p.ty, '--rot': p.rot, animationDelay: p.delay, left: p.left, top: '55%' }} />
+                    ))}
+                </div>
+            );
+        });
+        const useConfetti = () => {
+            const [n, setN] = useState(0);
+            const fire = useCallback(() => setN(x => x + 1), []);
+            useEffect(() => { if (!n) return; const t = setTimeout(() => setN(0), 2200); return () => clearTimeout(t); }, [n]);
+            return [n ? <Confetti key={n} /> : null, fire];
+        };
+
+        const BigBtn = ({ onClick, children, kind = 'hot', className = '', disabled = false, title, small = false }) => {
+            const k = {
+                hot: 'bg-gradient-to-r from-[#ff1e8e] to-[#ff6b00] border-[#b91c1c] text-white',
+                cool: 'bg-gradient-to-r from-[#00e5ff] to-[#0066ff] border-[#1e40af] text-white',
+                lime: 'bg-[#00ff88] border-[#059669] text-[#07021a]',
+                ok: 'bg-gradient-to-r from-[#00ff88] to-[#00b894] border-[#047857] text-[#07021a]',
+                violet: 'bg-[#8b5cf6] border-[#5b21b6] text-white',
+                light: 'bg-white border-slate-300 text-slate-900',
+                red: 'bg-[#ff1744] border-[#b91c1c] text-white',
+                amber: 'bg-[#ffd600] border-[#ca8a04] text-slate-900'
+            }[kind];
+            return <button onClick={onClick} disabled={disabled} title={title} className={`min-h-[44px] ${small ? 'px-3 text-xs sm:text-sm' : 'px-4 text-sm sm:text-base'} py-1.5 rounded-2xl font-black border-2 border-b-4 active:border-b-2 active:translate-y-0.5 transition-all disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-1.5 ${k} ${className}`}>{children}</button>;
+        };
+
+        // =========================================================================
+        // 6. LOS 10 EJERCICIOS (4.° PRIMARIA — 3 BLOQUES SINCRONIZADOS CON 3D)
+        // =========================================================================
+        const R = String.raw;
+        const EXERCISES = [
+            // --- BLOQUE I: EL CUBO ---
+            {
+                id: 1, block: 'Bloque I · El Cubo', emoji: '🎲', color: '#00e5ff', tag: 'Aristas del Cubo', short: 'Aristas del Cubo',
+                stmt: 'Calcula el valor de $x$, si la figura es un cubo (una arista vertical mide $20\\text{ u}$ y la arista frontal mide $2x$).',
+                preview: R`2x = 20\text{ u} \Rightarrow x = ?`,
+                reto: { label: 'x =', answer: 10, suffix: R`\text{ u}` },
+                steps: [
+                    { t: 'Propiedad del cubo', tex: [R`\text{En un cubo, las } 12 \text{ aristas tienen la misma medida.}`], say: R`¡Mira las **12 aristas** brillando en **cian eléctrico**! En un cubo todas miden exactamente lo mismo.` },
+                    { t: 'Igualamos las aristas dadas', tex: [R`2x = 20\text{ u}`], say: R`Observa la arista **$2x$** (magenta neón) y la arista **$20\text{ u}$** (amarillo dorado): ¡como son iguales, las igualamos!` },
+                    { t: 'Despejamos x · Respuesta', final: true, tex: [R`x = \dfrac{20}{2}`, R`x = 10\text{ u}`], say: R`¡Excelente! Dividimos $20 \div 2 = 10$. Ambas aristas brillan en **verde eléctrico**: $x = 10\text{ u}$. 🎉` }
+                ]
+            },
+            {
+                id: 2, block: 'Bloque I · El Cubo', emoji: '🧩', color: '#0066ff', tag: 'Elementos del Cubo', short: 'Elementos del Cubo',
+                stmt: 'Identifica cada elemento señalado del cubo: **vértice**, **arista** y **cara**.',
+                preview: R`8\text{ vértices} \cdot 12\text{ aristas} \cdot 6\text{ caras}`,
+                steps: [
+                    { t: 'Vértices (esquinas)', tex: [R`\text{Vértice: punto donde se unen } 3 \text{ aristas}`, R`\text{Total: } 8 \text{ vértices}`], say: R`¡Mira las **8 esquinitas** brillando en **amarillo y magenta neón**! Cada esquina es un **vértice**.` },
+                    { t: 'Aristas (bordes)', tex: [R`\text{Arista: segmento donde se unen } 2 \text{ caras}`, R`\text{Total: } 12 \text{ aristas iguales}`], say: R`Ahora brillan los **12 bordes rectos** en **cian eléctrico**. Esas son las **aristas**.` },
+                    { t: 'Caras (superficies planas)', tex: [R`\text{Cara: superficie cuadrada plana}`, R`\text{Total: } 6 \text{ caras cuadradas iguales}`], say: R`¡Mira esa pared brillante en **verde lima eléctrico**! Es una **cara**, y el cubo tiene **6 caras**.` },
+                    { t: 'Resumen de elementos', final: true, tex: [R`8\text{ vértices},\quad 12\text{ aristas},\quad 6\text{ caras}`], say: R`¡Súper! Usa los botones del 3D para iluminar cada elemento cuando quieras. 🎉` }
+                ]
+            },
+            {
+                id: 3, block: 'Bloque I · El Cubo', emoji: '📦', color: '#ff1e8e', tag: 'Área de la Superficie Total', short: 'Área Total (AT)',
+                stmt: 'Calcula el área de la superficie total ($A_T$) del cubo si el área de una cara es $32\\text{ m}^2$.',
+                preview: R`A_T = 6 \times A_{\text{cara}}`,
+                badge: { type: 'area', text: '✨ ÁREA = Superficie exterior' },
+                reto: { label: 'A_T =', answer: 192, suffix: R`\text{ m}^2` },
+                steps: [
+                    { t: 'Dato: área de 1 cara', tex: [R`A_{\text{cara}} = 32\text{ m}^2`], say: R`**ÁREA** es la **superficie exterior** que pintamos por fuera. ¡Mira brillar **1 sola cara** en magenta neón!` },
+                    { t: 'El cubo tiene 6 caras iguales', tex: [R`A_T = 6 \times A_{\text{cara}}`], say: R`Ahora se iluminan las **6 caras exteriores** en colores neón. Pulsa **📦 Desplegar las 6 caras** para abrir el cubo.` },
+                    { t: 'Calculamos el Área Total', final: true, tex: [R`A_T = 6 \times 32\text{ m}^2`, R`A_T = 192\text{ m}^2`], say: R`¡Genial! Toda la superficie exterior suma $6 \times 32 = 192\text{ m}^2$. 🎉` }
+                ]
+            },
+            {
+                id: 4, block: 'Bloque I · El Cubo', emoji: '💧', color: '#00ff88', tag: 'Volumen del Cubo', short: 'Volumen (V)',
+                stmt: 'Calcula el volumen ($V$) de un cubo cuya arista mide $a = 5\\text{ m}$.',
+                preview: R`V = a^3 = 5^3`,
+                badge: { type: 'volume', text: '💧 VOLUMEN = Espacio interior lleno' },
+                reto: { label: 'V =', answer: 125, suffix: R`\text{ m}^3` },
+                steps: [
+                    { t: 'Identificamos las 3 dimensiones', tex: [R`a = 5\text{ m}\quad (\text{largo, ancho y alto})`], say: R`Mira brillar las **3 dimensiones** del cubo: **largo** (cian), **ancho** (magenta) y **alto** (amarillo), todas de $5\text{ m}$.` },
+                    { t: 'Fórmula del Volumen (¡Se llena de agua!)', tex: [R`V = a \times a \times a = a^3`], say: R`**VOLUMEN** es el **espacio interior** que cabe dentro del cubo. ¡Mira cómo se **llena con agua turquesa** hasta el 100%!` },
+                    { t: 'Calculamos el Volumen · Respuesta', final: true, tex: [R`V = 5 \times 5 \times 5 = 25 \times 5`, R`V = 125\text{ m}^3`], say: R`¡Increíble! El cubo lleno de agua contiene $125\text{ m}^3$. También puedes pulsar **🧊 Ver 125 cubitos**. 🎉` }
+                ]
+            },
+            // --- BLOQUE II: EL CILINDRO ---
+            {
+                id: 5, block: 'Bloque II · El Cilindro', emoji: '🥫', color: '#00e5ff', tag: 'Área de la Superficie Lateral', short: 'Área Lateral (AL)',
+                stmt: 'Calcula el área de la superficie lateral ($A_L$) del cilindro de radio $r = 4\\text{ u}$ y generatriz $g = 16\\text{ u}$.',
+                preview: R`A_L = 2\pi \cdot r \cdot g`,
+                badge: { type: 'area', text: '✨ ÁREA = Superficie exterior' },
+                reto: { label: 'A_L =', answer: 128, suffix: R`\pi\text{ u}^2` },
+                steps: [
+                    { t: 'Datos: radio y generatriz', tex: [R`r = 4\text{ u},\qquad g = 16\text{ u}`], say: R`Observa el **radio $r = 4\text{ u}$** en magenta neón y la **generatriz $g = 16\text{ u}$** en amarillo dorado.` },
+                    { t: 'Superficie lateral curva', tex: [R`A_L = 2\pi \cdot r \cdot g`], say: R`¡Mira cómo brilla **SOLO la superficie lateral curva** (como una etiqueta) mientras las 2 bases quedan oscuras!` },
+                    { t: 'Reemplazamos los datos', tex: [R`A_L = 2\pi \cdot 4 \cdot 16 = 8\pi \cdot 16`], say: R`Multiplicamos $2 \times 4 = 8$, y ahora multiplicamos $8\pi \times 16$.` },
+                    { t: 'Respuesta', final: true, tex: [R`A_L = 128\pi\text{ u}^2`], say: R`¡Súper! El área lateral es $128\pi\text{ u}^2$. Pulsa **📜 Desenrollar superficie lateral** para ver el rectángulo. 🎉` }
+                ]
+            },
+            {
+                id: 6, block: 'Bloque II · El Cilindro', emoji: '📏', color: '#ffd600', tag: 'Diámetro del Cilindro', short: 'Diámetro (D = 2r)',
+                stmt: 'Observa el radio del cilindro ($r = 14\\text{ cm}$) y calcula la medida de su diámetro ($D$).',
+                preview: R`D = 2 \times r`,
+                reto: { label: 'D =', answer: 28, suffix: R`\text{ cm}` },
+                steps: [
+                    { t: 'Dato del radio', tex: [R`r = 14\text{ cm}`], say: R`Mira el **radio** brillando en **magenta neón**: va desde el centro del círculo hasta el borde y mide $14\text{ cm}$.` },
+                    { t: 'El diámetro es el doble del radio', tex: [R`D = 2 \times r`], say: R`¡Se ilumina el segundo radio opuesto en **amarillo dorado**! Juntos cruzan todo el círculo formando el **diámetro**.` },
+                    { t: 'Calculamos el Diámetro · Respuesta', final: true, tex: [R`D = 2 \times 14\text{ cm}`, R`D = 28\text{ cm}`], say: R`¡Correcto! Todo el diámetro brilla en **verde neón**: mide $28\text{ cm}$. 🎉` }
+                ]
+            },
+            {
+                id: 7, block: 'Bloque II · El Cilindro', emoji: '🎨', color: '#ff1744', tag: 'Coloreo de Elementos', short: 'Bases y Generatriz',
+                stmt: 'Pinta las **bases** del cilindro de **rojo** y repasa la **generatriz** con **verde**.',
+                preview: R`2\text{ bases (rojo)} + g\text{ (verde)}`,
+                steps: [
+                    { t: 'Bases circulares (Rojo neón)', tex: [R`\text{El cilindro tiene } 2 \text{ bases circulares paralelas}`], say: R`¡Automáticamente se pintaron las **2 bases circulares** de **ROJO NEÓN**!` },
+                    { t: 'Generatriz / altura (Verde neón)', tex: [R`\text{Generatriz } (g): \text{ altura del cilindro recto}`], say: R`¡Ahora se repasa la **generatriz** en **VERDE NEÓN** brillante uniendo ambas bases!` },
+                    { t: 'Cilindro completo', final: true, tex: [R`\text{Bases: Rojo neón}\quad \vert\quad \text{Generatriz: Verde neón}`], say: R`¡Genial! Puedes usar los botones del visor 3D para encender o apagar el pintado en clase. 🎉` }
+                ]
+            },
+            // --- BLOQUE III: LA PIRÁMIDE ---
+            {
+                id: 8, block: 'Bloque III · La Pirámide', emoji: '⛺', color: '#ff6b00', tag: 'Caras Laterales', short: 'Caras Laterales',
+                stmt: '¿Cuántas caras laterales tiene la siguiente pirámide pentagonal $P\\text{-}ABCDE$?',
+                preview: R`\text{Base: } 5 \text{ lados} \Rightarrow 5 \text{ caras}`,
+                reto: { label: 'Caras =', answer: 5, suffix: R`\text{ caras}` },
+                steps: [
+                    { t: 'Observamos la base poligonal', tex: [R`\text{Base } ABCDE: \text{ pentágono } (5 \text{ lados})`], say: R`¡Mira el piso brillando en **amarillo dorado**! La base $ABCDE$ es un **pentágono** de **5 lados**.` },
+                    { t: 'Contamos las caras laterales', tex: [R`\text{De cada lado de la base sube } 1 \text{ cara triangular a } P`], say: R`¡Mira cómo se iluminan las **5 caras triangulares** en colores neón vibrantes del 1 al 5!` },
+                    { t: 'Respuesta', final: true, tex: [R`\text{Tiene } 5 \text{ caras laterales triangulares}`], say: R`¡Excelente! Como su base tiene 5 lados, la pirámide pentagonal tiene **5 caras laterales**. 🎉` }
+                ]
+            },
+            {
+                id: 9, block: 'Bloque III · La Pirámide', emoji: '🔺', color: '#8b5cf6', tag: 'Clasificación de Pirámides', short: 'Clasificación por Base',
+                stmt: 'Observa la forma de la base y clasifica cada pirámide según su número de lados (**3, 4, 5 y 6 lados**).',
+                preview: R`3, 4, 5, 6 \text{ lados}`,
+                steps: [
+                    { t: 'Base de 3 lados (Triángulo)', tex: [R`3 \text{ lados} \rightarrow \text{Pirámide triangular}`], say: R`¡Mira la base de **3 lados** iluminada en **cian eléctrico**! Es una **Pirámide triangular**.` },
+                    { t: 'Base de 4 lados (Cuadrilátero)', tex: [R`4 \text{ lados} \rightarrow \text{Pirámide cuadrangular}`], say: R`Ahora la base tiene **4 lados** en **magenta neón**: es una **Pirámide cuadrangular**.` },
+                    { t: 'Base de 5 lados (Pentágono)', tex: [R`5 \text{ lados} \rightarrow \text{Pirámide pentagonal}`], say: R`Con **5 lados** en **verde lima eléctrico**: es una **Pirámide pentagonal**.` },
+                    { t: 'Base de 6 lados (Hexágono)', final: true, tex: [R`6 \text{ lados} \rightarrow \text{Pirámide hexagonal}`], say: R`Con **6 lados** en **amarillo dorado**: es una **Pirámide hexagonal**. ¡Prueba los botones del 3D! 🎉` }
+                ]
+            },
+            {
+                id: 10, block: 'Bloque III · La Pirámide', emoji: '📐', color: '#ff1e8e', tag: 'Apotema de la Pirámide', short: 'Apotema (Ap)',
+                stmt: 'Indica la medida de la **apotema** ($Ap$) de la pirámide regular cuadrangular $P\\text{-}ABCD$ ($Ap = 9\\text{ m}$, arista base $= 6\\text{ m}$).',
+                preview: R`Ap = \text{altura de la cara lateral}`,
+                reto: { label: 'Ap =', answer: 9, suffix: R`\text{ m}` },
+                steps: [
+                    { t: 'Observamos una cara lateral', tex: [R`\text{Cada cara lateral es un triángulo isósceles}`], say: R`Mira la **cara lateral frontal** resaltada en **cian neón**: es un triángulo que sube hasta la cúspide $P$.` },
+                    { t: 'Ubicamos la Apotema (Ap)', tex: [R`Ap = \text{altura de la cara lateral } (\perp \text{ a la base})`], say: R`¡Mira el segmento brillante en **magenta y amarillo neón** con su cuadradito de $90^\circ$! Esa es la **apotema ($Ap$)**.` },
+                    { t: 'Respuesta', final: true, tex: [R`Ap = 9\text{ m}`], say: R`¡Lo lograste! La apotema de la pirámide mide exactamente $9\text{ m}$. 🎉` }
+                ]
+            }
+        ];
+
+        // =========================================================================
+        // 7. MOTOR 3D DIDÁCTICO CON THREE.JS r128 (COLORES NEÓN + AGUA + ÁREA)
+        // =========================================================================
+        const makeTubeEdge = (p1, p2, radius, color, emissiveIntensity = 0.5) => {
+            const dir = new THREE.Vector3().subVectors(p2, p1);
+            const len = dir.length();
+            const geo = new THREE.CylinderGeometry(radius, radius, len, 12);
+            const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.2, metalness: 0.1, emissive: color, emissiveIntensity });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.copy(p1).add(p2).multiplyScalar(0.5);
+            mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+            return mesh;
+        };
+
+        const ThreeStage = ({ ex, step, state3D, drawing }) => {
+            const mountRef = useRef(null);
+            const labelsRef = useRef(null);
+            const waterPctRef = useRef(null);
+            const stateRef = useRef(state3D);
+            stateRef.current = state3D;
+            const stepRef = useRef(step);
+            stepRef.current = step;
+            const drawingRef = useRef(drawing);
+            drawingRef.current = drawing;
+
+            const camCtrl = useRef({ theta: 0.65, phi: 1.06, dist: 5.2, targetTheta: null, targetPhi: null, autoRotate: false });
+            const [autoRot, setAutoRot] = useState(false);
+
+            const resetView = () => {
+                sfx('pop');
+                camCtrl.current.theta = 0.65; camCtrl.current.phi = 1.06; camCtrl.current.dist = 5.2;
+                camCtrl.current.targetTheta = null; camCtrl.current.targetPhi = null;
+            };
+            const zoom = (delta) => { sfx('pop'); camCtrl.current.dist = Math.max(3.1, Math.min(9.2, camCtrl.current.dist + delta)); };
+            const toggleAuto = () => { sfx('pop'); camCtrl.current.autoRotate = !camCtrl.current.autoRotate; setAutoRot(camCtrl.current.autoRotate); };
+
+            // Determinar número de lados en Ej 9 (automático por paso o manual)
+            const effectiveSides = ex.id === 8 ? 5 : ex.id === 10 ? 4 : (state3D.pyrSides || (step + 3));
+
+            useEffect(() => {
+                if (ex.id === 10 && state3D.focusApotema) {
+                    camCtrl.current.targetTheta = 0;
+                    camCtrl.current.targetPhi = 1.28;
+                    camCtrl.current.dist = 4.4;
+                }
+            }, [ex.id, state3D.focusApotema]);
+
+            useEffect(() => {
+                const container = mountRef.current;
+                if (!container || !window.THREE) return;
+
+                const scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x0b1026);
+
+                const camera = new THREE.PerspectiveCamera(42, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100);
+                const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setSize(container.clientWidth, container.clientHeight);
+                container.innerHTML = '';
+                container.appendChild(renderer.domElement);
+
+                // Iluminación moderna de alto contraste
+                scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+                const d1 = new THREE.DirectionalLight(0xffffff, 0.9); d1.position.set(5, 8, 6); scene.add(d1);
+                const d2 = new THREE.DirectionalLight(0x00e5ff, 0.45); d2.position.set(-6, 3, -5); scene.add(d2);
+                const d3 = new THREE.DirectionalLight(0xff1e8e, 0.35); d3.position.set(4, -3, -6); scene.add(d3);
+
+                // Grilla espacial sutil cian/violeta
+                const grid = new THREE.GridHelper(10, 14, 0x00e5ff, 0x2a1a5e);
+                grid.position.y = -1.35;
+                grid.material.opacity = 0.45;
+                grid.material.transparent = true;
+                scene.add(grid);
+
+                const root = new THREE.Group();
+                scene.add(root);
+
+                const disposables = [];
+                const track = (obj) => {
+                    obj.traverse?.((c) => {
+                        if (c.geometry) disposables.push(c.geometry);
+                        if (c.material) {
+                            if (Array.isArray(c.material)) c.material.forEach(m => disposables.push(m));
+                            else disposables.push(c.material);
+                        }
+                    });
+                    return obj;
+                };
+
+                let animHooks = {};
+                let labelDefs = [];
+
+                const addCubeEdges12 = (s, radius, color) => {
+                    const h = s / 2;
+                    const pts = [
+                        [-h,-h,-h],[h,-h,-h],[h,-h,h],[-h,-h,h],
+                        [-h,h,-h],[h,h,-h],[h,h,h],[-h,h,h]
+                    ].map(v => new THREE.Vector3(...v));
+                    const pairs = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+                    return pairs.map(([a,b]) => {
+                        const m = makeTubeEdge(pts[a], pts[b], radius, color, 0.45);
+                        root.add(track(m));
+                        return m;
+                    });
+                };
+
+                // ---------------- CONSTRUCCIÓN DE CADA EJERCICIO ----------------
+                if (ex.id === 1) {
+                    const s = 2.0, h = s / 2;
+                    const box = new THREE.Mesh(
+                        new THREE.BoxGeometry(s, s, s),
+                        new THREE.MeshStandardMaterial({ color: 0x0066ff, transparent: true, opacity: 0.25, roughness: 0.2 })
+                    );
+                    root.add(track(box));
+                    const allEdges = addCubeEdges12(s, 0.032, 0x00e5ff);
+                    // Arista vertical izquierda (20 u) y arista frontal inferior (2x)
+                    const e20 = makeTubeEdge(new THREE.Vector3(-h, -h, h), new THREE.Vector3(-h, h, h), 0.068, 0xffd600, 0.7);
+                    const e2x = makeTubeEdge(new THREE.Vector3(-h, -h, h), new THREE.Vector3(h, -h, h), 0.068, 0xff1e8e, 0.7);
+                    root.add(track(e20), track(e2x));
+                    animHooks = { allEdges, e20, e2x };
+                    labelDefs = [
+                        { pos: new THREE.Vector3(-h - 0.42, 0, h + 0.12), text: '20 u', bg: '#ffd600', color: '#07021a' },
+                        { pos: new THREE.Vector3(0, -h - 0.32, h + 0.15), text: '2x', bg: '#ff1e8e', color: '#fff' }
+                    ];
+                } else if (ex.id === 2) {
+                    const s = 2.0, h = s / 2;
+                    const box = new THREE.Mesh(
+                        new THREE.BoxGeometry(s, s, s),
+                        new THREE.MeshStandardMaterial({ color: 0x1e293b, transparent: true, opacity: 0.35, roughness: 0.25 })
+                    );
+                    root.add(track(box));
+                    const allEdges = addCubeEdges12(s, 0.045, 0x00e5ff);
+                    const vertCoords = [[-h,-h,-h],[h,-h,-h],[h,-h,h],[-h,-h,h],[-h,h,-h],[h,h,-h],[h,h,h],[-h,h,h]];
+                    const vertMeshes = vertCoords.map((c, idx) => {
+                        const col = idx % 2 === 0 ? 0xffd600 : 0xff1e8e;
+                        const m = new THREE.Mesh(
+                            new THREE.SphereGeometry(0.13, 18, 18),
+                            new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.7, roughness: 0.2 })
+                        );
+                        m.position.set(...c);
+                        root.add(track(m));
+                        return m;
+                    });
+                    const faceMat = new THREE.MeshStandardMaterial({ color: 0x00ff88, emissive: 0x00ff88, emissiveIntensity: 0.55, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+                    const faceMesh = new THREE.Mesh(new THREE.PlaneGeometry(s - 0.04, s - 0.04), faceMat);
+                    faceMesh.position.set(0, 0, h + 0.015);
+                    root.add(track(faceMesh));
+
+                    animHooks = { allEdges, vertMeshes, faceMesh };
+                    labelDefs = [
+                        { pos: new THREE.Vector3(h + 0.38, h + 0.3, h + 0.2), text: 'VÉRTICE (8)', bg: '#ffd600', color: '#07021a', key: 'vertice' },
+                        { pos: new THREE.Vector3(0, h + 0.32, h + 0.1), text: 'ARISTA (12)', bg: '#00e5ff', color: '#07021a', key: 'arista' },
+                        { pos: new THREE.Vector3(0, 0, h + 0.25), text: 'CARA (6)', bg: '#00ff88', color: '#07021a', key: 'cara' }
+                    ];
+                } else if (ex.id === 3) {
+                    const s = 1.55, h = s / 2;
+                    const faceCols = [0x00e5ff, 0xff1e8e, 0x8b5cf6, 0x00ff88, 0xffd600, 0xff6b00];
+                    const faceMats = [];
+                    const makeFace = (col) => {
+                        const g = new THREE.Group();
+                        const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, side: THREE.DoubleSide, transparent: true, opacity: 0.9, roughness: 0.2 });
+                        faceMats.push(mat);
+                        const m = new THREE.Mesh(new THREE.PlaneGeometry(s - 0.03, s - 0.03), mat);
+                        const b = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(s, s)), new THREE.LineBasicMaterial({ color: 0xffffff }));
+                        g.add(m, b);
+                        return track(g);
+                    };
+
+                    const netGroup = new THREE.Group(); netGroup.position.y = -0.78; root.add(netGroup);
+                    const fBase = makeFace(faceCols[0]); fBase.rotation.x = -Math.PI / 2; netGroup.add(fBase);
+
+                    const pFront = new THREE.Group(); pFront.position.set(0, 0, h); netGroup.add(pFront);
+                    const fFront = makeFace(faceCols[1]); fFront.position.set(0, h, 0); pFront.add(fFront);
+
+                    const pBack = new THREE.Group(); pBack.position.set(0, 0, -h); netGroup.add(pBack);
+                    const fBack = makeFace(faceCols[2]); fBack.position.set(0, h, 0); pBack.add(fBack);
+
+                    const pTop = new THREE.Group(); pTop.position.set(0, s, 0); pBack.add(pTop);
+                    const fTop = makeFace(faceCols[3]); fTop.position.set(0, h, 0); pTop.add(fTop);
+
+                    const pLeft = new THREE.Group(); pLeft.position.set(-h, 0, 0); netGroup.add(pLeft);
+                    const fLeft = makeFace(faceCols[4]); fLeft.rotation.y = Math.PI / 2; fLeft.position.set(0, h, 0); pLeft.add(fLeft);
+
+                    const pRight = new THREE.Group(); pRight.position.set(h, 0, 0); netGroup.add(pRight);
+                    const fRight = makeFace(faceCols[5]); fRight.rotation.y = Math.PI / 2; fRight.position.set(0, h, 0); pRight.add(fRight);
+
+                    animHooks = { pFront, pBack, pTop, pLeft, pRight, faceMats, faceCols, progress: 0 };
+                    labelDefs = [
+                        { pos: new THREE.Vector3(0, 0, h + 0.35), text: '1 cara = 32 m²', bg: '#ff1e8e', color: '#fff' }
+                    ];
+                } else if (ex.id === 4) {
+                    // VOLUMEN DEL CUBO: Agua turquesa animada con ondas + burbujas + modo 125 cubitos
+                    const s = 2.1, h = s / 2;
+                    const glass = new THREE.Mesh(
+                        new THREE.BoxGeometry(s, s, s),
+                        new THREE.MeshStandardMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.1, depthWrite: false })
+                    );
+                    root.add(track(glass));
+                    addCubeEdges12(s, 0.025, 0x3b82f6);
+
+                    // 3 dimensiones destacadas en Paso 0
+                    const dimL = makeTubeEdge(new THREE.Vector3(-h, -h, h), new THREE.Vector3(h, -h, h), 0.06, 0x00e5ff, 0.75);
+                    const dimA = makeTubeEdge(new THREE.Vector3(h, -h, h), new THREE.Vector3(h, -h, -h), 0.06, 0xff1e8e, 0.75);
+                    const dimH = makeTubeEdge(new THREE.Vector3(-h, -h, h), new THREE.Vector3(-h, h, h), 0.06, 0xffd600, 0.75);
+                    root.add(track(dimL), track(dimA), track(dimH));
+
+                    // Volumen de agua interior
+                    const waterGroup = new THREE.Group();
+                    root.add(waterGroup);
+                    const ws = s - 0.08;
+                    const waterBodyGeo = new THREE.BoxGeometry(ws, ws, ws);
+                    const waterBodyMat = new THREE.MeshStandardMaterial({
+                        color: 0x00b8ff, emissive: 0x00e5ff, emissiveIntensity: 0.32,
+                        transparent: true, opacity: 0.62, roughness: 0.12, metalness: 0.1
+                    });
+                    const waterBody = new THREE.Mesh(waterBodyGeo, waterBodyMat);
+                    waterGroup.add(track(waterBody));
+
+                    // Superficie superior ondulada del agua
+                    const waveGeo = new THREE.PlaneGeometry(ws, ws, 14, 14);
+                    waveGeo.rotateX(-Math.PI / 2);
+                    const waveMat = new THREE.MeshStandardMaterial({
+                        color: 0x00f5ff, emissive: 0x00e5ff, emissiveIntensity: 0.6,
+                        transparent: true, opacity: 0.85, side: THREE.DoubleSide, roughness: 0.08
+                    });
+                    const waveMesh = new THREE.Mesh(waveGeo, waveMat);
+                    waterGroup.add(track(waveMesh));
+
+                    // Burbujas luminosas subiendo dentro del agua
+                    const bubbles = [];
+                    const bubGeo = new THREE.SphereGeometry(0.055, 10, 10);
+                    const bubMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x00e5ff, emissiveIntensity: 0.9, transparent: true, opacity: 0.85 });
+                    disposables.push(bubGeo, bubMat);
+                    for (let i = 0; i < 22; i++) {
+                        const b = new THREE.Mesh(bubGeo, bubMat);
+                        b.userData = {
+                            x: (Math.random() - 0.5) * (ws - 0.2),
+                            z: (Math.random() - 0.5) * (ws - 0.2),
+                            y: Math.random(),
+                            speed: 0.25 + Math.random() * 0.35
+                        };
+                        waterGroup.add(b);
+                        bubbles.push(b);
+                    }
+
+                    // 125 cubitos unitarios (5×5×5)
+                    const unitCubes = [];
+                    const n = 5, stepC = s / n, cs = stepC * 0.86;
+                    const cubeGeo = new THREE.BoxGeometry(cs, cs, cs);
+                    disposables.push(cubeGeo);
+                    const layerCols = [0x00e5ff, 0x00ff88, 0xffd600, 0xff6b00, 0xff1e8e];
+                    const mats = layerCols.map(c => {
+                        const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.28, roughness: 0.25 });
+                        disposables.push(m);
+                        return m;
+                    });
+                    for (let y = 0; y < n; y++) {
+                        for (let x = 0; x < n; x++) {
+                            for (let z = 0; z < n; z++) {
+                                const mesh = new THREE.Mesh(cubeGeo, mats[y]);
+                                mesh.position.set((x - 2) * stepC, (y - 2) * stepC, (z - 2) * stepC);
+                                mesh.visible = false;
+                                root.add(mesh);
+                                unitCubes.push(mesh);
+                            }
+                        }
+                    }
+
+                    animHooks = { waterGroup, waterBody, waveMesh, waveGeo, bubbles, unitCubes, dimL, dimA, dimH, ws, s, fillLevel: 0, lastResetToken: 0, cubeCount: 0 };
+                    labelDefs = [
+                        { pos: new THREE.Vector3(0, -h - 0.28, h + 0.12), text: 'Largo = 5 m', bg: '#00e5ff', color: '#07021a' },
+                        { pos: new THREE.Vector3(-h - 0.42, 0, h + 0.12), text: 'Alto = 5 m', bg: '#ffd600', color: '#07021a' }
+                    ];
+                } else if (ex.id === 5 || ex.id === 6 || ex.id === 7) {
+                    const r = 1.05, h = 2.3;
+                    const bodyMat = new THREE.MeshStandardMaterial({
+                        color: 0x0066ff, emissive: 0x0066ff, emissiveIntensity: 0.2,
+                        transparent: true, opacity: 0.55, roughness: 0.25, side: THREE.DoubleSide
+                    });
+                    const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 42, 1, true), bodyMat);
+                    const baseMat = new THREE.MeshStandardMaterial({
+                        color: 0x334155, emissive: 0x000000, emissiveIntensity: 0.3,
+                        transparent: true, opacity: 0.75, roughness: 0.3, side: THREE.DoubleSide
+                    });
+                    const topCap = new THREE.Mesh(new THREE.CircleGeometry(r, 42), baseMat);
+                    topCap.rotation.x = -Math.PI / 2; topCap.position.y = h / 2;
+                    const botCap = new THREE.Mesh(new THREE.CircleGeometry(r, 42), baseMat);
+                    botCap.rotation.x = Math.PI / 2; botCap.position.y = -h / 2;
+
+                    const cylGroup = new THREE.Group();
+                    cylGroup.add(body, topCap, botCap);
+
+                    const ringGeo = new THREE.TorusGeometry(r, 0.028, 10, 48);
+                    const ringMat = new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00e5ff, emissiveIntensity: 0.5 });
+                    const rTop = new THREE.Mesh(ringGeo, ringMat); rTop.rotation.x = Math.PI / 2; rTop.position.y = h / 2;
+                    const rBot = new THREE.Mesh(ringGeo, ringMat); rBot.rotation.x = Math.PI / 2; rBot.position.y = -h / 2;
+                    cylGroup.add(rTop, rBot);
+                    root.add(track(cylGroup));
+
+                    const radEdge = makeTubeEdge(new THREE.Vector3(0, h / 2 + 0.03, 0), new THREE.Vector3(r, h / 2 + 0.03, 0), 0.055, 0xff1e8e, 0.75);
+                    const radEdge2 = makeTubeEdge(new THREE.Vector3(0, h / 2 + 0.03, 0), new THREE.Vector3(-r, h / 2 + 0.03, 0), 0.055, 0xffd600, 0.75);
+                    radEdge2.visible = false;
+                    const genEdge = makeTubeEdge(new THREE.Vector3(-r - 0.03, -h / 2, 0), new THREE.Vector3(-r - 0.03, h / 2, 0), 0.06, 0xffd600, 0.75);
+                    root.add(track(radEdge), track(radEdge2), track(genEdge));
+
+                    // Rectángulo desenrollado para Ej 5
+                    const flatRect = new THREE.Mesh(
+                        new THREE.PlaneGeometry(3.4, h),
+                        new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00ff88, emissiveIntensity: 0.45, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+                    );
+                    flatRect.visible = false;
+                    root.add(track(flatRect));
+
+                    animHooks = { cylGroup, bodyMat, baseMat, radEdge, radEdge2, genEdge, flatRect };
+
+                    if (ex.id === 5) {
+                        labelDefs = [
+                            { pos: new THREE.Vector3(r / 2, h / 2 + 0.34, 0), text: 'r = 4 u', bg: '#ff1e8e', color: '#fff' },
+                            { pos: new THREE.Vector3(-r - 0.55, 0, 0), text: 'g = 16 u', bg: '#ffd600', color: '#07021a' }
+                        ];
+                    } else if (ex.id === 6) {
+                        labelDefs = [
+                            { pos: new THREE.Vector3(r / 2, h / 2 + 0.32, 0), text: 'r = 14 cm', bg: '#ff1e8e', color: '#fff' },
+                            { pos: new THREE.Vector3(0, h / 2 + 0.68, 0), text: 'D = 28 cm', bg: '#00ff88', color: '#07021a', key: 'diam' }
+                        ];
+                    } else {
+                        labelDefs = [
+                            { pos: new THREE.Vector3(0, h / 2 + 0.36, 0), text: 'Bases (Rojo)', bg: '#ff1744', color: '#fff' },
+                            { pos: new THREE.Vector3(-r - 0.58, 0, 0), text: 'Generatriz (Verde)', bg: '#00e676', color: '#07021a' }
+                        ];
+                    }
+                } else if (ex.id === 8 || ex.id === 9 || ex.id === 10) {
+                    const sides = effectiveSides;
+                    const R = 1.45, H = 2.15, baseY = -1.0;
+
+                    const shape = new THREE.Shape();
+                    const verts = [];
+                    for (let i = 0; i < sides; i++) {
+                        const a = (i / sides) * Math.PI * 2 + (sides === 4 ? Math.PI / 4 : -Math.PI / 2);
+                        const vx = R * Math.cos(a), vz = R * Math.sin(a);
+                        verts.push(new THREE.Vector3(vx, baseY, vz));
+                        if (i === 0) shape.moveTo(vx, -vz); else shape.lineTo(vx, -vz);
+                    }
+                    shape.closePath();
+
+                    const baseColsMap = { 3: 0x00e5ff, 4: 0xff1e8e, 5: 0x00ff88, 6: 0xffd600 };
+                    const baseCol = ex.id === 9 ? (baseColsMap[sides] || 0xffd600) : 0xffd600;
+                    const baseMat = new THREE.MeshStandardMaterial({ color: baseCol, emissive: baseCol, emissiveIntensity: 0.55, side: THREE.DoubleSide, roughness: 0.25 });
+                    const baseMesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), baseMat);
+                    baseMesh.rotation.x = -Math.PI / 2; baseMesh.position.y = baseY;
+                    root.add(track(baseMesh));
+
+                    const apex = new THREE.Vector3(0, baseY + H, 0);
+                    const facePivots = [];
+                    const faceCols = [0x00e5ff, 0xff1e8e, 0x00ff88, 0xffd600, 0xff6b00, 0x8b5cf6];
+
+                    for (let i = 0; i < sides; i++) {
+                        const v1 = verts[i], v2 = verts[(i + 1) % sides];
+                        const mid = new THREE.Vector3().addVectors(v1, v2).multiplyScalar(0.5);
+                        const pivot = new THREE.Group(); pivot.position.copy(mid);
+                        const edgeDir = new THREE.Vector3().subVectors(v2, v1).normalize();
+
+                        const triGeo = new THREE.BufferGeometry();
+                        const pA = new THREE.Vector3().subVectors(v1, mid);
+                        const pB = new THREE.Vector3().subVectors(v2, mid);
+                        const pC = new THREE.Vector3().subVectors(apex, mid);
+                        triGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+                            pA.x, pA.y, pA.z, pB.x, pB.y, pB.z, pC.x, pC.y, pC.z
+                        ]), 3));
+                        triGeo.computeVertexNormals();
+
+                        const fCol = faceCols[i % faceCols.length];
+                        const fMat = new THREE.MeshStandardMaterial({
+                            color: fCol, emissive: fCol, emissiveIntensity: 0.22,
+                            side: THREE.DoubleSide, transparent: true, opacity: 0.72, roughness: 0.25
+                        });
+                        const triMesh = new THREE.Mesh(triGeo, fMat);
+                        const wire = new THREE.LineSegments(new THREE.EdgesGeometry(triGeo), new THREE.LineBasicMaterial({ color: 0xffffff }));
+                        pivot.add(triMesh, wire);
+                        root.add(track(pivot));
+                        facePivots.push({ pivot, axis: edgeDir, mat: fMat, col: fCol });
+                    }
+
+                    let apEdge = null, sq90 = null;
+                    if (ex.id === 10) {
+                        const midFront = new THREE.Vector3().addVectors(verts[0], verts[1]).multiplyScalar(0.5);
+                        apEdge = makeTubeEdge(apex, midFront, 0.068, 0xff1e8e, 0.85);
+                        root.add(track(apEdge));
+                        // Cuadradito de 90° en la base de la apotema
+                        sq90 = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.18, 0.18, 0.18),
+                            new THREE.MeshStandardMaterial({ color: 0xffd600, emissive: 0xffd600, emissiveIntensity: 0.8 })
+                        );
+                        sq90.position.copy(midFront).add(new THREE.Vector3(0, 0.1, 0.08));
+                        root.add(track(sq90));
+
+                        labelDefs = [
+                            { pos: new THREE.Vector3(0, baseY + H + 0.26, 0), text: 'P (Cúspide)', bg: '#8b5cf6', color: '#fff' },
+                            { pos: midFront.clone().lerp(apex, 0.5).add(new THREE.Vector3(0.42, 0, 0.22)), text: 'Ap = 9 m', bg: '#ff1e8e', color: '#fff', key: 'ap' },
+                            { pos: midFront.clone().add(new THREE.Vector3(0, -0.28, 0.25)), text: 'Base = 6 m', bg: '#ffd600', color: '#07021a' }
+                        ];
+                    } else if (ex.id === 8) {
+                        labelDefs = [
+                            { pos: new THREE.Vector3(0, baseY + H + 0.26, 0), text: 'P', bg: '#ff1e8e', color: '#fff' },
+                            ...verts.map((v, idx) => ({ pos: v.clone().multiplyScalar(1.18), text: ['A', 'B', 'C', 'D', 'E'][idx], bg: '#ffd600', color: '#07021a' }))
+                        ];
+                    } else {
+                        const names = { 3: 'Triangular (3 lados)', 4: 'Cuadrangular (4 lados)', 5: 'Pentagonal (5 lados)', 6: 'Hexagonal (6 lados)' };
+                        labelDefs = [
+                            { pos: new THREE.Vector3(0, baseY - 0.35, 0), text: names[sides] || `${sides} lados`, bg: '#ffd600', color: '#07021a' }
+                        ];
+                    }
+                    animHooks = { facePivots, baseMat, apEdge, sq90, openProg: 0 };
+                }
+
+                // Rotación interactiva con mouse/tacto
+                let dragging = false, lastX = 0, lastY = 0;
+                const dom = renderer.domElement;
+                dom.style.touchAction = 'none';
+                const onDown = (e) => {
+                    if (drawingRef.current) return;
+                    dragging = true; lastX = e.clientX; lastY = e.clientY;
+                    camCtrl.current.targetTheta = null; camCtrl.current.targetPhi = null;
+                    dom.setPointerCapture?.(e.pointerId);
+                };
+                const onMove = (e) => {
+                    if (!dragging || drawingRef.current) return;
+                    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+                    lastX = e.clientX; lastY = e.clientY;
+                    camCtrl.current.theta -= dx * 0.01;
+                    camCtrl.current.phi = Math.max(0.25, Math.min(Math.PI - 0.25, camCtrl.current.phi - dy * 0.01));
+                };
+                const onUp = () => { dragging = false; };
+                dom.addEventListener('pointerdown', onDown);
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onUp);
+
+                const ro = new ResizeObserver(() => {
+                    if (!container) return;
+                    const w = container.clientWidth, h = Math.max(1, container.clientHeight);
+                    camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+                });
+                ro.observe(container);
+
+                let rafId = null;
+                const projVec = new THREE.Vector3();
+                const clock = new THREE.Clock();
+
+                const animate = () => {
+                    rafId = requestAnimationFrame(animate);
+                    const t = clock.getElapsedTime();
+                    const pulse = 0.5 + 0.5 * Math.sin(t * 5.2);
+                    const ctrl = camCtrl.current;
+                    const st = stateRef.current;
+                    const curStep = stepRef.current;
+
+                    if (ctrl.autoRotate && !dragging) ctrl.theta += 0.008;
+                    if (ctrl.targetTheta !== null) ctrl.theta += (ctrl.targetTheta - ctrl.theta) * 0.08;
+                    if (ctrl.targetPhi !== null) ctrl.phi += (ctrl.targetPhi - ctrl.phi) * 0.08;
+
+                    camera.position.set(
+                        ctrl.dist * Math.sin(ctrl.phi) * Math.sin(ctrl.theta),
+                        ctrl.dist * Math.cos(ctrl.phi),
+                        ctrl.dist * Math.sin(ctrl.phi) * Math.cos(ctrl.theta)
+                    );
+                    camera.lookAt(0, 0, 0);
+
+                    // --- SINCRONIZACIÓN AUTOMÁTICA PASO A PASO ---
+                    if (ex.id === 1 && animHooks.e20) {
+                        animHooks.allEdges.forEach(m => { m.material.emissiveIntensity = curStep === 0 ? 0.5 + 0.4 * pulse : 0.15; });
+                        const col20 = curStep === 2 ? 0x00ff88 : 0xffd600;
+                        const col2x = curStep === 2 ? 0x00ff88 : 0xff1e8e;
+                        animHooks.e20.material.color.setHex(col20); animHooks.e20.material.emissive.setHex(col20);
+                        animHooks.e2x.material.color.setHex(col2x); animHooks.e2x.material.emissive.setHex(col2x);
+                        animHooks.e20.material.emissiveIntensity = curStep >= 1 ? 0.6 + 0.5 * pulse : 0.25;
+                        animHooks.e2x.material.emissiveIntensity = curStep >= 1 ? 0.6 + 0.5 * pulse : 0.25;
+                    }
+                    if (ex.id === 2 && animHooks.faceMesh) {
+                        const mode = st.cubeElem || (curStep === 0 ? 'vertice' : curStep === 1 ? 'arista' : curStep === 2 ? 'cara' : 'all');
+                        animHooks.vertMeshes.forEach(v => { v.visible = mode === 'all' || mode === 'vertice'; v.scale.setScalar(mode === 'vertice' ? 1 + 0.18 * pulse : 1); });
+                        animHooks.allEdges.forEach(e => { e.material.emissiveIntensity = (mode === 'all' || mode === 'arista') ? 0.55 + 0.35 * pulse : 0.08; });
+                        animHooks.faceMesh.visible = mode === 'all' || mode === 'cara';
+                        animHooks.faceMesh.material.emissiveIntensity = mode === 'cara' ? 0.45 + 0.45 * pulse : 0.25;
+                    }
+                    if (ex.id === 3 && animHooks.pFront) {
+                        const target = st.unfoldCube ? 1 : 0;
+                        animHooks.progress += (target - animHooks.progress) * 0.08;
+                        const p = animHooks.progress;
+                        animHooks.pFront.rotation.x = p * (Math.PI / 2);
+                        animHooks.pBack.rotation.x = -p * (Math.PI / 2);
+                        animHooks.pTop.rotation.x = (1 - p) * (Math.PI / 2);
+                        animHooks.pLeft.rotation.z = p * (Math.PI / 2);
+                        animHooks.pRight.rotation.z = -p * (Math.PI / 2);
+
+                        // Paso 0: solo 1 cara (frontal, idx 1) brilla en magenta neón; Paso 1 y 2: las 6 caras brillan
+                        animHooks.faceMats.forEach((m, idx) => {
+                            if (curStep === 0) {
+                                if (idx === 1) { m.opacity = 0.96; m.emissiveIntensity = 0.55 + 0.45 * pulse; }
+                                else { m.opacity = 0.16; m.emissiveIntensity = 0.05; }
+                            } else if (curStep === 1) {
+                                m.opacity = 0.92; m.emissiveIntensity = 0.35 + 0.4 * Math.abs(Math.sin(t * 3 + idx));
+                            } else {
+                                m.opacity = 0.96; m.color.setHex(idx % 2 === 0 ? 0x00ff88 : 0xffd600); m.emissive.setHex(idx % 2 === 0 ? 0x00ff88 : 0xffd600);
+                                m.emissiveIntensity = 0.45 + 0.35 * pulse;
+                            }
+                            if (curStep < 2) { m.color.setHex(animHooks.faceCols[idx]); m.emissive.setHex(animHooks.faceCols[idx]); }
+                        });
+                    }
+                    if (ex.id === 4 && animHooks.waterGroup) {
+                        const showCubes = st.volMode === 'cubes';
+                        const shouldFillWater = !showCubes && curStep >= 1;
+                        if (st.waterResetToken !== animHooks.lastResetToken) {
+                            animHooks.lastResetToken = st.waterResetToken;
+                            animHooks.fillLevel = 0;
+                        }
+                        if (shouldFillWater) {
+                            animHooks.fillLevel = Math.min(1, animHooks.fillLevel + 0.011);
+                        } else {
+                            animHooks.fillLevel = Math.max(0, animHooks.fillLevel - 0.04);
+                        }
+
+                        const lvl = animHooks.fillLevel;
+                        animHooks.waterGroup.visible = lvl > 0.01 && !showCubes;
+                        if (animHooks.waterGroup.visible) {
+                            const hCur = animHooks.ws * lvl;
+                            animHooks.waterBody.scale.set(1, Math.max(0.001, lvl), 1);
+                            animHooks.waterBody.position.y = -animHooks.ws / 2 + hCur / 2;
+                            animHooks.waveMesh.position.y = -animHooks.ws / 2 + hCur;
+
+                            // Ondulación en tiempo real en los vértices de la superficie del agua
+                            const posAttr = animHooks.waveGeo.attributes.position;
+                            for (let i = 0; i < posAttr.count; i++) {
+                                const vx = posAttr.getX(i), vz = posAttr.getZ(i);
+                                const wy = Math.sin(vx * 3.8 + t * 4.5) * 0.035 + Math.cos(vz * 3.8 + t * 3.8) * 0.035;
+                                posAttr.setY(i, wy);
+                            }
+                            posAttr.needsUpdate = true;
+
+                            // Burbujas subiendo dentro del agua
+                            animHooks.bubbles.forEach(b => {
+                                b.userData.y += b.userData.speed * 0.016;
+                                if (b.userData.y > lvl) b.userData.y = 0.02;
+                                b.visible = b.userData.y < lvl - 0.05;
+                                b.position.set(b.userData.x, -animHooks.ws / 2 + b.userData.y * animHooks.ws, b.userData.z);
+                            });
+                        }
+
+                        if (waterPctRef.current) {
+                            if (shouldFillWater) {
+                                const pct = Math.round(lvl * 100);
+                                const m3 = Math.round(lvl * 125);
+                                waterPctRef.current.style.opacity = '1';
+                                waterPctRef.current.textContent = `💧 Llenando volumen: ${pct}% · ${m3} m³`;
+                            } else {
+                                waterPctRef.current.style.opacity = '0';
+                            }
+                        }
+
+                        // Modo 125 cubitos
+                        const targetCubes = showCubes ? 125 : 0;
+                        if (animHooks.cubeCount < targetCubes) animHooks.cubeCount = Math.min(125, animHooks.cubeCount + 3);
+                        else if (animHooks.cubeCount > targetCubes) animHooks.cubeCount = Math.max(0, animHooks.cubeCount - 6);
+                        animHooks.unitCubes.forEach((c, idx) => { c.visible = idx < animHooks.cubeCount; });
+
+                        // 3 dimensiones pulsando en Paso 0
+                        const dimInt = curStep === 0 ? 0.65 + 0.45 * pulse : 0.25;
+                        animHooks.dimL.material.emissiveIntensity = dimInt;
+                        animHooks.dimA.material.emissiveIntensity = dimInt;
+                        animHooks.dimH.material.emissiveIntensity = dimInt;
+                    }
+                    if (ex.id === 5 && animHooks.bodyMat) {
+                        animHooks.flatRect.visible = !!st.unrollCyl;
+                        animHooks.cylGroup.visible = !st.unrollCyl;
+                        if (curStep >= 1) {
+                            // Resalta SOLO superficie lateral en cian/lima brillante, bases oscuras/tenues
+                            animHooks.bodyMat.color.setHex(0x00e5ff);
+                            animHooks.bodyMat.emissive.setHex(0x00ff88);
+                            animHooks.bodyMat.emissiveIntensity = 0.45 + 0.4 * pulse;
+                            animHooks.bodyMat.opacity = 0.92;
+                            animHooks.baseMat.opacity = 0.18;
+                        } else {
+                            animHooks.bodyMat.color.setHex(0x0066ff);
+                            animHooks.bodyMat.emissive.setHex(0x0066ff);
+                            animHooks.bodyMat.emissiveIntensity = 0.15;
+                            animHooks.bodyMat.opacity = 0.35;
+                            animHooks.baseMat.opacity = 0.5;
+                        }
+                    }
+                    if (ex.id === 6 && animHooks.radEdge2) {
+                        animHooks.radEdge2.visible = curStep >= 1;
+                        if (curStep === 2) {
+                            animHooks.radEdge.material.color.setHex(0x00ff88); animHooks.radEdge.material.emissive.setHex(0x00ff88);
+                            animHooks.radEdge2.material.color.setHex(0x00ff88); animHooks.radEdge2.material.emissive.setHex(0x00ff88);
+                        } else {
+                            animHooks.radEdge.material.color.setHex(0xff1e8e); animHooks.radEdge.material.emissive.setHex(0xff1e8e);
+                            animHooks.radEdge2.material.color.setHex(0xffd600); animHooks.radEdge2.material.emissive.setHex(0xffd600);
+                        }
+                    }
+                    if (ex.id === 7 && animHooks.baseMat) {
+                        const basesOn = st.paintBases !== null ? st.paintBases : curStep >= 0;
+                        const genOn = st.paintGen !== null ? st.paintGen : curStep >= 1;
+                        animHooks.baseMat.color.setHex(basesOn ? 0xff1744 : 0x334155);
+                        animHooks.baseMat.emissive.setHex(basesOn ? 0xff1744 : 0x000000);
+                        animHooks.baseMat.emissiveIntensity = basesOn ? 0.55 + 0.3 * pulse : 0;
+                        animHooks.genEdge.material.color.setHex(genOn ? 0x00e676 : 0x64748b);
+                        animHooks.genEdge.material.emissive.setHex(genOn ? 0x00e676 : 0x000000);
+                        animHooks.genEdge.material.emissiveIntensity = genOn ? 0.65 + 0.35 * pulse : 0;
+                    }
+                    if ((ex.id === 8 || ex.id === 9 || ex.id === 10) && animHooks.facePivots) {
+                        const target = st.openPyr ? 1 : 0;
+                        animHooks.openProg += (target - animHooks.openProg) * 0.08;
+                        animHooks.facePivots.forEach((fp, idx) => {
+                            fp.pivot.setRotationFromAxisAngle(fp.axis, -animHooks.openProg * 1.15);
+                            if (ex.id === 8) {
+                                fp.mat.emissiveIntensity = curStep >= 1 ? 0.35 + 0.45 * Math.abs(Math.sin(t * 3 + idx)) : 0.1;
+                                fp.mat.opacity = curStep >= 1 ? 0.88 : 0.32;
+                            } else if (ex.id === 10) {
+                                fp.mat.emissiveIntensity = idx === 0 ? 0.45 + 0.3 * pulse : 0.08;
+                                fp.mat.opacity = idx === 0 ? 0.86 : 0.25;
+                            }
+                        });
+                        if (ex.id === 10 && animHooks.apEdge) {
+                            animHooks.apEdge.visible = curStep >= 1;
+                            animHooks.sq90.visible = curStep >= 1;
+                            animHooks.apEdge.material.emissiveIntensity = 0.7 + 0.45 * pulse;
+                        }
+                    }
+
+                    renderer.render(scene, camera);
+
+                    // Proyección de etiquetas HTML 2D sobre posiciones 3D
+                    if (labelsRef.current) {
+                        const w = container.clientWidth, h = container.clientHeight;
+                        const nodes = labelsRef.current.children;
+                        labelDefs.forEach((ld, idx) => {
+                            const el = nodes[idx]; if (!el) return;
+                            let show = true;
+                            if (ex.id === 6 && ld.key === 'diam' && curStep < 1) show = false;
+                            if (ex.id === 5 && st.unrollCyl) show = false;
+                            if (ex.id === 10 && ld.key === 'ap' && curStep < 1) show = false;
+                            if (!show) { el.style.opacity = '0'; return; }
+
+                            projVec.copy(ld.pos).project(camera);
+                            if (projVec.z > 1) { el.style.opacity = '0'; return; }
+                            const sx = (projVec.x * 0.5 + 0.5) * w;
+                            const sy = (-projVec.y * 0.5 + 0.5) * h;
+                            el.style.opacity = '1';
+                            el.style.background = ld.bg;
+                            el.style.color = ld.color;
+                            el.textContent = ld.text;
+                            el.style.transform = `translate(-50%, -50%) translate(${sx}px, ${sy}px)`;
+                        });
+                    }
+                };
+                animate();
+
+                return () => {
+                    cancelAnimationFrame(rafId); ro.disconnect();
+                    dom.removeEventListener('pointerdown', onDown);
+                    window.removeEventListener('pointermove', onMove);
+                    window.removeEventListener('pointerup', onUp);
+                    disposables.forEach(d => d.dispose?.());
+                    renderer.dispose();
+                };
+            }, [ex.id, effectiveSides]);
+
+            return (
+                <div className="viewer-3d relative rounded-2xl overflow-hidden border-[3px] border-[#00e5ff]/70 bg-[#0b1026] shadow-[0_0_24px_rgba(0,229,255,0.22)] select-none">
+                    <div ref={mountRef} className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing" />
+
+                    {/* Etiquetas flotantes 2D proyectadas desde 3D */}
+                    <div ref={labelsRef} className="absolute inset-0 pointer-events-none overflow-hidden">
+                        {Array.from({ length: 8 }).map((_, i) => (
+                            <span key={i} className="absolute top-0 left-0 px-2.5 py-0.5 rounded-lg font-black text-xs sm:text-sm shadow-lg border-2 border-white whitespace-nowrap transition-opacity duration-150" style={{ opacity: 0 }} />
+                        ))}
+                    </div>
+
+                    {/* Badge didáctico ÁREA vs VOLUMEN */}
+                    {ex.badge && (
+                        <div className={`absolute top-2 left-2 px-3 py-1 rounded-xl font-black text-xs sm:text-sm shadow-lg border-2 border-white pointer-events-none ${ex.badge.type === 'volume' ? 'bg-[#00e5ff] text-[#07021a]' : 'bg-[#ff1e8e] text-white'}`}>
+                            {ex.badge.text}
+                        </div>
+                    )}
+
+                    {/* Indicador en vivo del nivel de agua (Ej 4) */}
+                    {ex.id === 4 && (
+                        <div ref={waterPctRef} className="absolute bottom-9 left-2 px-3 py-1 rounded-xl bg-[#00ff88] text-[#07021a] font-black text-xs sm:text-sm shadow-lg border-2 border-white pointer-events-none transition-opacity" style={{ opacity: 0 }} />
+                    )}
+
+                    {/* Controles de cámara 3D */}
+                    <div className="absolute top-2 right-2 flex flex-col gap-1 z-10">
+                        <button onClick={() => zoom(-0.7)} title="Acercar" className="!min-w-[38px] !min-h-[38px] w-9 h-9 rounded-xl bg-white/95 text-slate-900 border-2 border-[#00e5ff] font-black text-lg shadow hover:bg-cyan-50">+</button>
+                        <button onClick={() => zoom(0.7)} title="Alejar" className="!min-w-[38px] !min-h-[38px] w-9 h-9 rounded-xl bg-white/95 text-slate-900 border-2 border-[#00e5ff] font-black text-lg shadow hover:bg-cyan-50">−</button>
+                        <button onClick={resetView} title="Vista inicial" className="!min-w-[38px] !min-h-[38px] w-9 h-9 rounded-xl bg-white/95 text-slate-900 border-2 border-[#00e5ff] font-black text-sm shadow hover:bg-cyan-50">↺</button>
+                        <button onClick={toggleAuto} title="Auto-girar" className={`!min-w-[38px] !min-h-[38px] w-9 h-9 rounded-xl border-2 font-black text-sm shadow ${autoRot ? 'bg-[#ff1e8e] text-white border-white' : 'bg-white/95 text-slate-900 border-[#00e5ff]'}`}>🔄</button>
+                    </div>
+
+                    <div className="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-xl bg-black/65 text-[#00e5ff] font-extrabold text-[11px] sm:text-xs border border-[#00e5ff]/50 pointer-events-none">
+                        🖱️ Arrastra para rotar el sólido 3D
+                    </div>
+                </div>
+            );
+        };
+
+        // =========================================================================
+        // 8. RETO EN LA PIZARRA
+        // =========================================================================
+        const RetoBox = ({ ex, say, fire }) => {
+            const [val, setVal] = useState('');
+            const [ok, setOk] = useState(null);
+            if (!ex.reto) return null;
+            const check = () => {
+                const n = parseFloat(val.replace(',', '.').trim());
+                const good = Math.abs(n - ex.reto.answer) < 1e-6;
+                setOk(good);
+                sfx(good ? 'success' : 'pop-reverse');
+                if (good) { fire(); say(`¡Excelente! La respuesta correcta es **${ex.reto.answer}**. ¡Aplausos! 👏`); }
+                else say(`Casi… revisa bien el gráfico 3D y la fórmula. ¡Intenta otra vez! 💪`);
+            };
+            return (
+                <div className="rounded-2xl bg-white border-2 border-[#8b5cf6] p-2 flex flex-wrap items-center gap-2 shadow-sm">
+                    <span className="font-black text-[#8b5cf6] text-xs sm:text-sm uppercase tracking-wider">🎯 Reto</span>
+                    <span className="flex items-center gap-1.5 m-dark font-black">
+                        <Tex tex={ex.reto.label} />
+                        <input value={val} onChange={e => { setVal(e.target.value); setOk(null); }} onKeyDown={e => e.key === 'Enter' && val.trim() && check()}
+                            inputMode="decimal" placeholder="?" className="reto-input w-20 rounded-xl border-[3px] border-[#8b5cf6] focus:border-[#ff1e8e] outline-none text-center font-black text-lg text-slate-900 bg-slate-50" />
+                        <Tex tex={ex.reto.suffix} />
+                    </span>
+                    <BigBtn kind="lime" small onClick={check} disabled={!val.trim()}>✔ Comprobar</BigBtn>
+                    {ok !== null && <span className={`font-black text-sm animate-popIn ${ok ? 'text-emerald-600' : 'text-[#ff1744] animate-shake'}`}>{ok ? '✅ ¡Correcto!' : '❌ Intenta otra vez'}</span>}
+                </div>
+            );
+        };
+
+        // =========================================================================
+        // 9. LABORATORIO (50% 3D / 50% OPERACIONES LATEX SIN BAJAR OPACIDAD)
+        // =========================================================================
+        const StepItem = ({ s, i, current }) => (
+            <div data-step={i} className={`opacity-100 rounded-2xl px-3 py-2.5 border-2 transition-all ${s.final && current ? 'bg-white border-[#00ff88] animate-finalGlowNeon' : current ? 'bg-white border-[#ff1e8e] shadow-[0_0_16px_rgba(255,30,142,0.38)] animate-fadeUp' : 'bg-white border-slate-300'}`}>
+                <div className={`flex items-center gap-2 text-xs sm:text-sm font-black uppercase tracking-wider ${s.final ? 'text-emerald-700' : 'text-[#ff1e8e]'}`}>
+                    <span className={`inline-flex items-center justify-center min-w-[1.6rem] h-6 px-1.5 rounded-lg text-white ${s.final ? 'bg-emerald-600' : 'bg-[#ff1e8e]'}`}>{s.final ? '★' : i + 1}</span>
+                    {s.t}
+                </div>
+                <div className={`mt-1.5 flex flex-col gap-1.5 ${s.final ? 'm-final' : 'm-step'}`}>
+                    {s.tex.map((t, j) => <Tex key={j} block tex={s.final && j === s.tex.length - 1 ? R`\boxed{${t}}` : t} />)}
+                </div>
+            </div>
+        );
+
+        const Lab = ({ idx, setIdx, done, markDone, muted, toggleMute, goHome }) => {
+            const ex = EXERCISES[idx];
+            const steps = ex.steps;
+            const last = steps.length - 1;
+            const [stepRaw, setStep] = useState(0);
+            const step = Math.min(stepRaw, last);
+            const [msg, setMsg] = useState(null);
+            const [confetti, fire] = useConfetti();
+            const wb = useWhiteboard();
+            const boardRef = useRef(null);
+
+            const [state3D, setState3D] = useState({
+                cubeElem: null,
+                unfoldCube: false,
+                volMode: 'water',
+                waterResetToken: 0,
+                unrollCyl: false,
+                paintBases: null,
+                paintGen: null,
+                openPyr: false,
+                pyrSides: null,
+                focusApotema: false
+            });
+
+            const go = (n) => {
+                n = Math.max(0, Math.min(last, n));
+                setMsg(null); setStep(n);
+                if (ex.id === 4 && n >= 1 && step === 0) sfx('splash');
+                if (n === last && step !== last) { sfx('success'); fire(); markDone(ex.id); }
+                else if (!(ex.id === 4 && n >= 1 && step === 0)) sfx(n < step ? 'pop-reverse' : 'pop');
+            };
+            const next = () => { AudioController.init(); AudioController.startBGM(); if (step < last) go(step + 1); else if (idx < EXERCISES.length - 1) { sfx('swoosh'); setIdx(idx + 1); } else { sfx('swoosh'); goHome(); } };
+            const prev = () => step > 0 && go(step - 1);
+            const reset = () => {
+                sfx('swoosh'); setStep(0); setMsg(null);
+                setState3D({ cubeElem: null, unfoldCube: false, volMode: 'water', waterResetToken: 0, unrollCyl: false, paintBases: null, paintGen: null, openPyr: false, pyrSides: null, focusApotema: false });
+            };
+
+            useEffect(() => {
+                const k = (e) => { if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); };
+                window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+            });
+            useEffect(() => {
+                const c = boardRef.current; if (!c) return;
+                const el = c.querySelector(`[data-step="${step}"]`);
+                if (el && c.scrollHeight > c.clientHeight + 2) c.scrollTo({ top: Math.max(0, el.offsetTop - 8), behavior: 'smooth' });
+            }, [step, idx]);
+
+            const say = useCallback((t) => setMsg(t), []);
+            const text = msg || steps[step].say;
+
+            return (
+                <div className="lab-shell relative z-10 flex flex-col gap-1.5 safe-x safe-t safe-b">
+                    {confetti}
+                    <header className="flex items-center gap-2">
+                        <button onClick={() => { sfx('swoosh'); goHome(); }} aria-label="Portada" className="shrink-0 h-11 px-3 rounded-2xl bg-white/10 border-2 border-white/30 backdrop-blur-md text-white flex items-center gap-1.5 font-black hover:bg-white/20"><Home size={20} /><span className="hidden sm:inline">Portada</span></button>
+                        <div className="flex-1 min-w-0 font-black leading-tight text-sm sm:text-lg lg:text-xl truncate">
+                            <span className="text-[#ffd600]">TuProfe20 Lab</span> <span className="text-white/60">·</span> <span className="neon-text">Sólidos Geométricos (4.° Primaria)</span>
+                        </div>
+                        <button onClick={toggleMute} aria-label={muted ? 'Activar música infantil' : 'Silenciar'} title={muted ? 'Activar música infantil' : 'Silenciar'} className="shrink-0 w-11 h-11 rounded-2xl bg-white/10 border-2 border-white/30 backdrop-blur-md text-white flex items-center justify-center hover:bg-white/20">
+                            {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+                        </button>
+                    </header>
+
+                    <nav className="ex-nav" aria-label="Ejercicios del 1 al 10">
+                        {EXERCISES.map((e, i) => (
+                            <button key={e.id} onClick={() => { sfx('swoosh'); setIdx(i); }} aria-current={i === idx ? 'true' : undefined} title={`Ejercicio ${e.id}: ${e.short}`}
+                                className={`relative !min-w-0 min-h-[40px] h-10 sm:h-11 rounded-2xl font-black text-base sm:text-lg border-2 transition-all active:scale-95 ${i === idx ? 'text-[#07021a] border-white scale-[1.03]' : 'bg-white/10 text-white border-white/25 hover:bg-white/20'}`}
+                                style={i === idx ? { background: e.color, boxShadow: `0 0 16px ${e.color}` } : {}}>
+                                {e.id}
+                                {done.includes(e.id) && <span className="absolute -top-1.5 -right-1 w-5 h-5 rounded-full bg-[#00ff88] text-[#07021a] text-[11px] leading-5 border-2 border-[#07021a]">✓</span>}
+                            </button>
+                        ))}
+                    </nav>
+
+                    <main className="lab-main">
+                        <div className="stage relative flex flex-col rounded-[1.5rem] overflow-hidden bg-white border-[4px] border-white shadow-[0_0_0_3px_rgba(255,30,142,0.85),0_0_28px_rgba(0,229,255,0.4),0_20px_50px_rgba(0,0,0,0.55)]">
+                            {/* Banner superior compacto */}
+                            <div className="shrink-0 bg-[#07021a] px-2.5 sm:px-3.5 py-1.5 border-b-4" style={{ borderColor: ex.color }}>
+                                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg font-black text-xs sm:text-sm text-[#07021a]" style={{ background: ex.color }}>
+                                        {ex.emoji} Ej. {ex.id} · {ex.block} · {ex.tag}
+                                    </span>
+                                    {wb.toolbar}
+                                </div>
+                                <p className="mt-1 text-white font-extrabold text-sm sm:text-base leading-snug m-head"><Tx text={ex.stmt} hl="text-[#ffd600]" /></p>
+                            </div>
+
+                            {/* Zona central dividida 50% / 50% */}
+                            <div className="split relative flex-1 min-h-0">
+                                {wb.canvas}
+
+                                {/* IZQUIERDA 50%: Visor 3D manipulable + controles didácticos + reto */}
+                                <section className="split-main scroll-y thin-scroll relative bg-slate-100 p-2 sm:p-2.5 flex flex-col gap-2" aria-label="Representación 3D interactiva">
+                                    <ThreeStage ex={ex} step={step} state3D={state3D} drawing={wb.drawing} />
+
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        {ex.id === 2 && (
+                                            <>
+                                                <BigBtn kind={state3D.cubeElem === 'vertice' ? 'amber' : 'light'} small onClick={() => { sfx('pop'); setState3D(s => ({ ...s, cubeElem: 'vertice' })); say('🟡 **Vértices**: las 8 esquinas del cubo.'); }}>🟡 Vértices (8)</BigBtn>
+                                                <BigBtn kind={state3D.cubeElem === 'arista' ? 'cool' : 'light'} small onClick={() => { sfx('pop'); setState3D(s => ({ ...s, cubeElem: 'arista' })); say('🔷 **Aristas**: los 12 bordes rectos del cubo.'); }}>🔷 Aristas (12)</BigBtn>
+                                                <BigBtn kind={state3D.cubeElem === 'cara' ? 'lime' : 'light'} small onClick={() => { sfx('pop'); setState3D(s => ({ ...s, cubeElem: 'cara' })); say('🟢 **Caras**: las 6 paredes cuadradas planas.'); }}>🟢 Caras (6)</BigBtn>
+                                                <BigBtn kind={state3D.cubeElem === 'all' ? 'violet' : 'light'} small onClick={() => { sfx('pop'); setState3D(s => ({ ...s, cubeElem: 'all' })); }}>👁️ Ver todos</BigBtn>
+                                            </>
+                                        )}
+                                        {ex.id === 3 && (
+                                            <BigBtn kind="hot" small onClick={() => { sfx('swoosh'); setState3D(s => ({ ...s, unfoldCube: !s.unfoldCube })); say(!state3D.unfoldCube ? '¡Mira las **6 caras exteriores** abiertas en cruz! Eso es el **Área Total**.' : 'Volvemos a cerrar el cubo.'); }}>
+                                                📦 {state3D.unfoldCube ? 'Cerrar cubo' : 'Desplegar las 6 caras'}
+                                            </BigBtn>
+                                        )}
+                                        {ex.id === 4 && (
+                                            <>
+                                                <BigBtn kind={state3D.volMode === 'water' ? 'cool' : 'light'} small onClick={() => { sfx('splash'); if (step === 0) setStep(1); setState3D(s => ({ ...s, volMode: 'water', waterResetToken: s.waterResetToken + 1 })); say('💧 ¡Mira cómo se **llena el espacio interior** con agua turquesa hasta $125\\text{ m}^3$!'); }}>
+                                                    💧 Volver a llenar con agua
+                                                </BigBtn>
+                                                <BigBtn kind={state3D.volMode === 'cubes' ? 'hot' : 'light'} small onClick={() => { sfx('swoosh'); setState3D(s => ({ ...s, volMode: 'cubes' })); say('🧊 ¡También puedes verlo como **125 cubitos unitarios** ($5\\times 5\\times 5$)!'); }}>
+                                                    🧊 Ver 125 cubitos (5×5×5)
+                                                </BigBtn>
+                                            </>
+                                        )}
+                                        {ex.id === 5 && (
+                                            <BigBtn kind="hot" small onClick={() => { sfx('swoosh'); setState3D(s => ({ ...s, unrollCyl: !s.unrollCyl })); say(!state3D.unrollCyl ? '📜 ¡Al desenrollar la superficie lateral aparece un **rectángulo** de ancho $2\\pi r$ y alto $g$!' : 'Volvemos a enrollar el cilindro.'); }}>
+                                                📜 {state3D.unrollCyl ? 'Enrollar cilindro' : 'Desenrollar superficie lateral'}
+                                            </BigBtn>
+                                        )}
+                                        {ex.id === 7 && (
+                                            <>
+                                                <BigBtn kind={(state3D.paintBases ?? true) ? 'red' : 'light'} small onClick={() => { sfx('pop'); setState3D(s => ({ ...s, paintBases: !(s.paintBases ?? true) })); }}>🔴 Bases (Rojo)</BigBtn>
+                                                <BigBtn kind={(state3D.paintGen ?? step >= 1) ? 'lime' : 'light'} small onClick={() => { sfx('pop'); setState3D(s => ({ ...s, paintGen: !(s.paintGen ?? step >= 1) })); }}>🟢 Generatriz (Verde)</BigBtn>
+                                            </>
+                                        )}
+                                        {ex.id === 8 && (
+                                            <BigBtn kind="hot" small onClick={() => { sfx('swoosh'); setState3D(s => ({ ...s, openPyr: !s.openPyr })); }}>
+                                                🔺 {state3D.openPyr ? 'Cerrar pirámide' : 'Abrir las 5 caras'}
+                                            </BigBtn>
+                                        )}
+                                        {ex.id === 9 && (
+                                            <>
+                                                {[3, 4, 5, 6].map(n => (
+                                                    <BigBtn key={n} kind={(state3D.pyrSides || (step + 3)) === n ? 'cool' : 'light'} small onClick={() => { sfx('pop'); setState3D(s => ({ ...s, pyrSides: n })); }}>
+                                                        [{n} lados]
+                                                    </BigBtn>
+                                                ))}
+                                                <BigBtn kind="hot" small onClick={() => { sfx('swoosh'); setState3D(s => ({ ...s, openPyr: !s.openPyr })); }}>🔺 {state3D.openPyr ? 'Cerrar' : 'Abrir'}</BigBtn>
+                                            </>
+                                        )}
+                                        {ex.id === 10 && (
+                                            <BigBtn kind="hot" small onClick={() => { sfx('swoosh'); setState3D(s => ({ ...s, focusApotema: !s.focusApotema })); say('🔍 ¡Mira de frente la cara lateral triangular! La línea magenta es la **apotema ($Ap = 9\\text{ m}$)**.'); }}>
+                                                🔍 Enfocar cara lateral
+                                            </BigBtn>
+                                        )}
+                                    </div>
+
+                                    <RetoBox ex={ex} say={say} fire={fire} />
+                                </section>
+
+                                {/* DERECHA 50%: Operaciones matemáticas en LaTeX + Robot + Navegación */}
+                                <aside className="split-side flex flex-col gap-2 p-2.5 sm:p-3 bg-gradient-to-b from-[#ede9fe] to-[#ddd6fe] text-slate-900">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-xs sm:text-sm font-black uppercase tracking-widest text-[#6d28d9]">Operaciones paso a paso (LaTeX)</span>
+                                        <div className="flex gap-1" aria-hidden="true">{steps.map((_, i) => <span key={i} className={`h-2.5 rounded-full transition-all ${i <= step ? 'bg-[#ff1e8e] w-5' : 'bg-white w-2.5'}`} />)}</div>
+                                    </div>
+                                    <div ref={boardRef} className="relative scroll-y thin-scroll flex-1 min-h-0 flex flex-col gap-2 pr-0.5">
+                                        {steps.slice(0, step + 1).map((s, i) => <StepItem key={ex.id + '-' + i} s={s} i={i} current={i === step} />)}
+                                    </div>
+                                    <RobotSays text={text} step={step} maxSteps={last} highlight={!!msg} />
+                                    <div className="flex gap-1.5 items-stretch">
+                                        <BigBtn kind="violet" onClick={prev} disabled={step === 0} className="px-3" title="Paso anterior"><ChevronLeft size={20} /><span className="hidden min-[420px]:inline">Anterior</span></BigBtn>
+                                        <div className="shrink-0 min-w-[3.2rem] rounded-2xl bg-[#6d28d9] text-white font-black flex items-center justify-center text-sm px-1.5">{step + 1}/{steps.length}</div>
+                                        <BigBtn kind={step === last ? 'ok' : 'hot'} onClick={next} className="flex-1 min-w-0">
+                                            <span className="truncate">{step < last ? '¡Siguiente paso!' : idx < EXERCISES.length - 1 ? `¡Ejercicio ${ex.id + 1}!` : '¡Terminé los 10!'}</span><ChevronRight size={20} />
+                                        </BigBtn>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                        <BigBtn kind="lime" small onClick={() => go(last)} disabled={step === last}>👁️ Ver todo</BigBtn>
+                                        <BigBtn kind="light" small onClick={reset}>↺ Reiniciar</BigBtn>
+                                    </div>
+                                </aside>
+                            </div>
+                        </div>
+                    </main>
+                    <footer className="hide-short text-center text-[11px] font-bold text-white/50 flex items-center justify-center gap-1.5"><Rocket size={12} /> TuProfe20 Lab · Usa ← → para avanzar · Shift traza rectas · Esc vuelve a «Usar»</footer>
+                </div>
+            );
+        };
+
+        // =========================================================================
+        // 10. PORTADA
+        // =========================================================================
+        const Cover = ({ start, done, muted, toggleMute }) => (
+            <div className="relative z-10 screen-min flex flex-col safe-x safe-t safe-b">
+                <div className="flex justify-end">
+                    <button onClick={toggleMute} aria-label={muted ? 'Activar música infantil' : 'Silenciar'} className="w-12 h-12 rounded-2xl bg-white/10 border-2 border-white/30 backdrop-blur-md text-white flex items-center justify-center hover:bg-white/20">
+                        {muted ? <VolumeX size={22} /> : <Volume2 size={22} />}
+                    </button>
+                </div>
+                <div className="flex-1 w-full max-w-[105rem] mx-auto flex flex-col items-center gap-3 pb-4">
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border-2 border-[#ffd600]/80 backdrop-blur-md font-black text-[#ffd600] text-sm sm:text-base"><Rocket size={18} /> TuProfe20 Lab · 4.° de Primaria</div>
+                    <h1 className="text-center font-black uppercase tracking-tight leading-[0.95] text-[2.2rem] min-[420px]:text-5xl sm:text-6xl lg:text-7xl">
+                        <span className="neon-text-big">SÓLIDOS GEOMÉTRICOS</span>
+                    </h1>
+                    <p className="text-center text-white/90 font-extrabold text-sm sm:text-lg">Bloque I: El Cubo · Bloque II: El Cilindro · Bloque III: La Pirámide · 10 ejercicios interactivos 3D</p>
+                    <div className="w-full max-w-2xl">
+                        <RobotSays text={R`¡Hola! Descubre en **3D** la diferencia entre **ÁREA** (superficie exterior que brilla) y **VOLUMEN** (espacio interior que se **llena con agua**). ¡Elige un ejercicio y empieza! 🚀`} step={1} maxSteps={3} />
+                    </div>
+                    <BigBtn kind="hot" onClick={() => start(0)} className="text-lg sm:text-xl px-8 shadow-[0_0_24px_rgba(255,30,142,0.6)]">🚀 ¡Empezar con el ejercicio 1!</BigBtn>
+
+                    <div className="w-full grid grid-cols-1 min-[520px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5 mt-1">
+                        {EXERCISES.map((e, i) => (
+                            <button key={e.id} onClick={() => start(i)} className="group relative text-left rounded-[1.4rem] border-[3px] border-white/25 bg-white/10 backdrop-blur-md p-2.5 hover:border-[#ffd600] hover:-translate-y-1 active:scale-[0.98] transition-all overflow-hidden flex flex-col gap-1.5">
+                                <div className="absolute inset-0 opacity-30 pointer-events-none" style={{ background: `linear-gradient(135deg, ${e.color}, transparent 70%)` }} />
+                                <div className="relative flex items-center gap-2">
+                                    <span className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center font-black text-lg text-[#07021a]" style={{ background: e.color, boxShadow: `0 0 14px ${e.color}` }}>{e.id}</span>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="font-black text-white text-sm sm:text-base leading-tight">{e.emoji} {e.short}</div>
+                                        <div className="text-[11px] font-bold text-white/80 truncate">{e.block}</div>
+                                    </div>
+                                    {done.includes(e.id) && <span className="shrink-0 w-7 h-7 rounded-full bg-[#00ff88] text-[#07021a] font-black flex items-center justify-center text-sm">✓</span>}
+                                </div>
+                                <div className="relative rounded-xl bg-white px-2 py-1 m-card text-center overflow-hidden"><Tex tex={e.preview} /></div>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+                <footer className="text-center text-[11px] sm:text-xs font-bold text-white/50">Clase Demostrativa · Geometría del Espacio (4.° Primaria) · TuProfe20 Lab</footer>
+            </div>
+        );
+
+        // =========================================================================
+        // 11. APP PRINCIPAL
+        // =========================================================================
+        const App = () => {
+            const [view, setView] = useState('cover');
+            const [idx, setIdx] = useState(0);
+            const [muted, setMuted] = useState(false);
+            const [done, setDone] = useState(() => { try { return JSON.parse(localStorage.getItem('tp20_solidos3d_v2_done') || '[]'); } catch (e) { return []; } });
+
+            const markDone = useCallback((id) => setDone(d => {
+                if (d.includes(id)) return d;
+                const n = [...d, id];
+                try { localStorage.setItem('tp20_solidos3d_v2_done', JSON.stringify(n)); } catch (e) {}
+                return n;
+            }), []);
+
+            useEffect(() => {
+                const h = () => { AudioController.init(); AudioController.startBGM(); };
+                window.addEventListener('pointerdown', h, { once: true });
+                return () => window.removeEventListener('pointerdown', h);
+            }, []);
+
+            const toggleMute = () => { AudioController.init(); setMuted(AudioController.toggleMute()); };
+            const start = (i) => { AudioController.init(); AudioController.startBGM(); sfx('swoosh'); setIdx(i); setView('lab'); window.scrollTo(0, 0); };
+            const pick = (i) => { setIdx(i); window.scrollTo(0, 0); };
+
+            return (
+                <div className="app-bg relative screen-min overflow-x-hidden font-['Nunito']">
+                    <FloatingBackground />
+                    {view === 'cover'
+                        ? <Cover start={start} done={done} muted={muted} toggleMute={toggleMute} />
+                        : <Lab key={idx} idx={idx} setIdx={pick} done={done} markDone={markDone} muted={muted} toggleMute={toggleMute} goHome={() => { setView('cover'); window.scrollTo(0, 0); }} />}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
